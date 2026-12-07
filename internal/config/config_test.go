@@ -6,8 +6,11 @@ import (
 )
 
 func TestEnsureHomeTightensAnExistingHome(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("MICROWAVE_HOME", home)
+	t.Setenv("WINDOWS_HOME", t.TempDir())
+	home := Home()
+	if err := os.MkdirAll(home, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Chmod(home, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -21,8 +24,8 @@ func TestEnsureHomeTightensAnExistingHome(t *testing.T) {
 }
 
 func TestEnsureHomeCreatesIt(t *testing.T) {
-	home := t.TempDir() + "/nested/home"
-	t.Setenv("MICROWAVE_HOME", home)
+	t.Setenv("WINDOWS_HOME", t.TempDir()+"/nested/root")
+	home := Home()
 	if err := EnsureHome(); err != nil {
 		t.Fatal(err)
 	}

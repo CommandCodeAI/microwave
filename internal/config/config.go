@@ -1,6 +1,6 @@
 // Package config holds paths, sizes, ports, pinned downloads and host
-// preflight checks. Everything large or secret lives under Home (default
-// ~/.cache/<name>), never in a repo.
+// preflight checks. Everything large or secret lives under Home, this
+// tool's folder in the one Windows root on this Mac (Root), never in a repo.
 package config
 
 import (
@@ -19,7 +19,7 @@ import (
 	"github.com/vipulgupta2048/microwave/internal/brand"
 )
 
-// Env reads <PREFIX><name>, e.g. Env("HOME") reads MICROWAVE_HOME.
+// Env reads <PREFIX><name>, e.g. Env("FORCE") reads MICROWAVE_FORCE.
 func Env(name string) string { return os.Getenv(brand.EnvPrefix + name) }
 
 // EnvName is the full variable name, for messages.
@@ -49,14 +49,23 @@ func envFloat(name string, fallback float64) float64 {
 	return value
 }
 
-// Home is the cache root.
-func Home() string {
-	if home := Env("HOME"); home != "" {
-		return home
+// RootEnv moves Root. It is shared with every other Windows tool on this
+// Mac, so it is not prefixed.
+const RootEnv = "WINDOWS_HOME"
+
+// Root is the one place on this Mac for everything Windows: each tool's VM
+// in its own folder, and one downloads folder (the ISO and every installer)
+// they all share. Nothing outside it is read or written.
+func Root() string {
+	if root := os.Getenv(RootEnv); root != "" {
+		return root
 	}
 	userHome, _ := os.UserHomeDir()
-	return filepath.Join(userHome, ".cache", brand.Name)
+	return filepath.Join(userHome, ".cache", "windows")
 }
+
+// Home is this tool's VM folder under Root.
+func Home() string { return filepath.Join(Root(), brand.Name) }
 
 // EnsureHome creates Home and makes it 0700. Everything secret lives under
 // it (keys, the VNC password, provisioning media with the guest's login
@@ -94,7 +103,7 @@ func Paths() PathSet {
 	logs := filepath.Join(home, "logs")
 	return PathSet{
 		Home:          home,
-		Downloads:     filepath.Join(home, "downloads"),
+		Downloads:     filepath.Join(Root(), "downloads"),
 		Image:         image,
 		Keys:          keys,
 		Run:           run,
@@ -219,6 +228,10 @@ var WindowsISO = Download{
 	SHA256: "8992f2d2cfd2fa647e579e9eb31fc21f34da8333c29b6170fde17d2ed6623e9c",
 	Note:   "English (United States) row of the hash table on the download page",
 }
+
+// ISOPath is the Windows ISO in the shared downloads folder: one 8.5 GB
+// file for every tool, never a private copy.
+func ISOPath() string { return filepath.Join(Root(), "downloads", WindowsISO.Name) }
 
 // Downloads are fetched by setup and verified before use.
 var Downloads = []Download{

@@ -39,14 +39,16 @@ func VerifyDownloads(ctx context.Context, src ISOSource, p Progress) (string, er
 	if err := os.MkdirAll(paths.Downloads, 0o755); err != nil {
 		return "", fmt.Errorf("create downloads dir: %w", err)
 	}
-	isoPath := filepath.Join(paths.Downloads, config.WindowsISO.Name)
+	isoPath := config.ISOPath()
 	if err := ensureISO(ctx, isoPath, src.URL, src.File, p); err != nil {
 		return "", err
 	}
 	items := append([]config.Download{config.WindowsISO}, config.Downloads...)
 	for _, item := range items {
 		path := filepath.Join(paths.Downloads, item.Name)
-		if item.Name != config.WindowsISO.Name {
+		if item.Name == config.WindowsISO.Name {
+			path = isoPath
+		} else {
 			if err := ensureFile(ctx, item, path, p); err != nil {
 				return "", err
 			}

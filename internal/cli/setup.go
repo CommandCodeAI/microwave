@@ -238,7 +238,7 @@ func (a *app) resolveISO(ctx context.Context, f setupFlags) (image.ISOSource, er
 	if f.isoURL != "" || f.isoFile != "" {
 		return image.ISOSource{URL: f.isoURL, File: expandHome(f.isoFile), SHA256: publishedHash(ctx, client)}, nil
 	}
-	if fileExists(filepath.Join(config.Paths().Downloads, config.WindowsISO.Name)) || image.HasSeedISO() {
+	if fileExists(config.ISOPath()) || image.HasSeedISO() {
 		return image.ISOSource{}, nil
 	}
 	src, err := a.autoISO(ctx, client)

@@ -100,7 +100,7 @@ func TestExecBudgetKeepsTheUserTimeoutExact(t *testing.T) {
 }
 
 func TestRequireNoAdmin(t *testing.T) {
-	t.Setenv("MICROWAVE_HOME", t.TempDir())
+	t.Setenv("WINDOWS_HOME", t.TempDir())
 	if err := RequireNoAdmin(); err != nil {
 		t.Fatalf("no holders: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestRequireNoAdmin(t *testing.T) {
 
 // Another call of the same MCP process is another user: `down` must see it.
 func TestOtherHoldersCountsOurOwnProcessLeases(t *testing.T) {
-	t.Setenv("MICROWAVE_HOME", t.TempDir())
+	t.Setenv("WINDOWS_HOME", t.TempDir())
 	me := strconv.Itoa(os.Getpid())
 	writeHolder(t, me+"-1.json", `{"pid":`+me+`,"seq":1,"purpose":"mcp exec","mode":"text","at":1}`)
 	if got := OtherHolders(); len(got) != 1 {

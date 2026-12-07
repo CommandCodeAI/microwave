@@ -19,7 +19,7 @@ import (
 
 func home(t *testing.T) {
 	t.Helper()
-	t.Setenv("MICROWAVE_HOME", t.TempDir())
+	t.Setenv("WINDOWS_HOME", t.TempDir())
 }
 
 func deadPID(t *testing.T) int {

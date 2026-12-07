@@ -161,14 +161,14 @@ func nearestExisting(path string) string {
 
 func checkDisk() Check {
 	home := config.Home()
-	check := Check{Name: "Free disk", Fix: fmt.Sprintf("free space on the volume holding %s, or set %s to a bigger volume", home, config.EnvName("HOME"))}
+	check := Check{Name: "Free disk", Fix: fmt.Sprintf("free space on the volume holding %s, or set %s to a bigger volume", home, config.RootEnv)}
 	free, err := freeBytes(home)
 	if err != nil {
 		check.Detail = err.Error()
 		return check
 	}
 	need := uint64(minFreeDiskBytes)
-	if _, err := os.Stat(filepath.Join(config.Paths().Downloads, config.WindowsISO.Name)); err != nil {
+	if _, err := os.Stat(config.ISOPath()); err != nil {
 		need += isoBytes
 	}
 	if imageBuilt() {

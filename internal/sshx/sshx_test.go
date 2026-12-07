@@ -35,7 +35,7 @@ func TestDecodeCLIXML(t *testing.T) {
 }
 
 func TestBaseArgs(t *testing.T) {
-	t.Setenv("MICROWAVE_HOME", t.TempDir())
+	t.Setenv("WINDOWS_HOME", t.TempDir())
 	mux := BaseArgs(5*time.Second, true)
 	for _, want := range []string{"IdentityAgent=none", "IdentitiesOnly=yes", "ForwardAgent=no", "HostKeyAlias=winbox", "ControlMaster=no", "ConnectTimeout=5"} {
 		if !slices.Contains(mux, want) {
@@ -77,7 +77,7 @@ func TestGuestSpecAddsSlashBeforeDrive(t *testing.T) {
 }
 
 func TestCopyToArgsDefuseHostPathAndOptions(t *testing.T) {
-	t.Setenv("MICROWAVE_HOME", t.TempDir())
+	t.Setenv("WINDOWS_HOME", t.TempDir())
 	args, err := copyToArgs([]string{"evil:file", "-oProxyCommand=x", "/abs/ok"}, "C:/box/work/")
 	if err != nil {
 		t.Fatal(err)
@@ -101,7 +101,7 @@ func TestCopyToArgsDefuseHostPathAndOptions(t *testing.T) {
 }
 
 func TestCopyFromArgsDefuseHostPathAndOptions(t *testing.T) {
-	t.Setenv("MICROWAVE_HOME", t.TempDir())
+	t.Setenv("WINDOWS_HOME", t.TempDir())
 	args, err := copyFromArgs("C:/box/out.txt", "evil:out", true)
 	if err != nil {
 		t.Fatal(err)
@@ -153,7 +153,7 @@ func TestIsTransportFailure(t *testing.T) {
 }
 
 func TestHoldActivityTouchesWhileRunning(t *testing.T) {
-	t.Setenv("MICROWAVE_HOME", t.TempDir())
+	t.Setenv("WINDOWS_HOME", t.TempDir())
 	if err := os.MkdirAll(config.Paths().Run, 0o700); err != nil {
 		t.Fatal(err)
 	}

@@ -337,7 +337,7 @@ microwave down
 ```
 
 ```bash
-rm -rf ~/.cache/microwave
+rm -rf ~/.cache/windows/microwave   # the VM; downloads/ is shared
 ```
 
 ## License
