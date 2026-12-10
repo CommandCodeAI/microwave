@@ -251,5 +251,5 @@ the same functions the CLI uses: `windows_up`, `windows_down`,
 ### internal/cli + cmd/microwave
 Cobra. Commands: `setup`, `doctor`, `up`, `down`, `status`, `reset`,
 `exec`, `shell` (interactive), `cp`, `screenshot`, `vnc`, `term open|type|key|move|click|scroll|drag|shot|clipboard [set]|close|ui tree|find|click|wait|ocr`,
-`bench`, `mcp`, `skill`, `version`, hidden `__supervise`.
+`lease`, `bench`, `mcp`, `skill`, `version`, hidden `__supervise`.
 Global flags: `--json`, `--quiet`, `--no-color`.

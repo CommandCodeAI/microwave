@@ -41,13 +41,13 @@ microwave doctor
 microwave setup
 ```
 
-`setup` checks your Mac, then fetches a fresh Windows 11 ARM64 (English, United States) ISO link from Microsoft's own download service. The ISO is verified against the pinned sha256 or the one Microsoft publishes on [its download page](https://www.microsoft.com/software-download/windows11arm64). If the lookup fails, `setup` says why and asks for a link from that page; you can also pass `--iso-url` or `--iso-file` yourself. It then verifies and downloads everything else and builds the image unattended, in about 30 minutes with live progress. It only runs once.
+`setup` checks your Mac, then fetches a fresh Windows 11 ARM64 (English, United States) ISO link from Microsoft's own download service. The ISO is verified against the pinned sha256 or the one Microsoft publishes on [its download page](https://www.microsoft.com/software-download/windows11arm64). If the lookup fails, `setup` says why and asks for a link from that page; you can also pass `--iso-url` or `--iso-file` yourself. Everything Windows on this Mac lives in one place, `~/.cache/windows/` (`$WINDOWS_HOME` moves it): the VM in `microwave/`, and the ISO and every installer in `downloads/`, shared with any other Windows tool. Nothing outside it is read or written, and `--iso-file` is APFS-cloned in. `setup` then verifies and downloads everything else and builds the image unattended, in about 30 minutes with live progress. It only runs once.
 
 ## What your agent gets
 
 <table>
 <tr>
-<td align="center" valign="top" width="33%"><b>Every Windows shell</b><br>cmd, PowerShell, pwsh, Git Bash and WSL, each one call away, with the guest's real exit code.<br><code>microwave exec --shell wsl</code></td>
+<td align="center" valign="top" width="33%"><b>Every Windows shell</b><br>cmd, PowerShell, pwsh, Git Bash and WSL, each one call away, with the guest's real exit code. Node 22 is in the image, on Windows and in WSL.<br><code>microwave exec --shell wsl</code></td>
 <td align="center" valign="top" width="33%"><b>A real desktop</b><br>Open Windows Terminal, type into it, press keys, read the clipboard, take screenshots.<br><code>microwave term open</code></td>
 <td align="center" valign="top" width="33%"><b>A clean slate, every time</b><br>Every <code>up</code> is a fresh copy of the same machine. <code>down</code> deletes it in about 0.14 s.<br><code>microwave down</code></td>
 </tr>
@@ -73,6 +73,7 @@ microwave setup
 | `microwave term ui ocr` · `ui click --ocr Yes` | Read or click on-screen text with Windows' own OCR |
 | `microwave term shot -o term.png` · `screenshot -o screen.png` | Screenshot the terminal, or the whole screen |
 | `microwave shell --shell gitbash` | An interactive shell |
+| `microwave lease --mode desktop --purpose 'ui test'` | Hold the VM for a whole job, until stdin closes |
 | `microwave vnc` | Watch the desktop in Screen Sharing |
 | `microwave agents` · `agents add` · `agents remove` | Connect microwave to the coding agents on this Mac |
 
@@ -124,7 +125,7 @@ does not depend on that session.
 
 **Skill, by hand.** `microwave skill` prints a standard `SKILL.md` that teaches any agent when and how to use it. Save it as `microwave/SKILL.md` in your agent's skills folder, or append it to your project's `AGENTS.md`.
 
-**Many agents, one VM.** Agents share the VM through file leases in the cache dir. Text work (`exec`, `cp`) runs in parallel. Desktop work (`term`) is one agent at a time, and the rest wait their turn. Admin work (`setup`, `bench`, `reset`) runs alone. `down` refuses while someone is mid-call (`--force` overrides).
+**Many agents, one VM.** Agents share the VM through file leases in the VM's folder (`~/.cache/windows/microwave`). Text work (`exec`, `cp`) runs in parallel. Desktop work (`term`) is one agent at a time, and the rest wait their turn. Admin work (`setup`, `bench`, `reset`) runs alone. `down` refuses while someone is mid-call (`--force` overrides). A job that makes many calls (a test run) holds one `microwave lease` for its whole life; its own calls, made with `MICROWAVE_LEASE` set to that lease, are covered by it instead of queueing behind it.
 
 ## How fast
 
@@ -249,7 +250,7 @@ drag. Put the files in a shared folder, or use `microwave cp`.
   the MCP `windows_up` tool can choose which Mac folders to share, so only
   give it to agents you would trust with those folders.
 - **Downloads:** official publishers only (Microsoft, GitHub releases of
-  Git for Windows/PowerShell/WSL, Canonical, Fedora virtio-win), each with
+  Git for Windows/PowerShell/WSL, Node.js, Canonical, Fedora virtio-win), each with
   a pinned sha256 checked before use. See `internal/config/config.go`.
 - **Disposable:** base images are chmod 444 after the build; every `up`
   writes only to a throwaway overlay that `down` deletes.
@@ -337,7 +338,14 @@ microwave down
 ```
 
 ```bash
-rm -rf ~/.cache/windows/microwave   # the VM; downloads/ is shared
+rm -rf ~/.cache/windows/microwave   # only microwave's folder; ~/.cache/windows/downloads/ is shared with other Windows tools, so it stays
+```
+
+Upgrading from a build that used `~/.cache/microwave`: run `microwave down`
+with the old build, then move it once (same volume, so instant):
+
+```bash
+mkdir -p ~/.cache/windows/downloads && mv ~/.cache/microwave/downloads/* ~/.cache/windows/downloads/ && mv ~/.cache/microwave ~/.cache/windows/microwave
 ```
 
 ## License
