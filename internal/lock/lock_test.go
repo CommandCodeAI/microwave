@@ -334,3 +334,74 @@ func TestKeepAwakeIsRefcountedPerProcess(t *testing.T) {
 		t.Errorf("count = %d, want %d", awake.count, base)
 	}
 }
+
+// A desktop run holds the VM and calls the CLI inside it: its children's
+// desktop leases are covered by the parent's, instead of waiting on it.
+func TestInheritedLeaseCoversChildren(t *testing.T) {
+	home(t)
+	if err := os.MkdirAll(config.Paths().Holders, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	parent := Holder{PID: os.Getpid(), Seq: 900, Purpose: "verifier", Mode: ModeDesktop, At: 1}
+	if err := writeHolder(parent); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := Acquire(ctx, AcquireOpts{Purpose: "term type", Mode: ModeDesktop}); !errors.Is(err, ErrBusy) {
+		t.Fatalf("without the variable a second desktop lease must be busy, got %v", err)
+	}
+	t.Setenv(LeaseEnv, parent.ID())
+	release, err := Acquire(ctx, AcquireOpts{Purpose: "term type", Mode: ModeDesktop})
+	if err != nil {
+		t.Fatalf("covered child: %v", err)
+	}
+	if err := release(func() error { t.Error("a covered child is never the last user"); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(List()); got != 1 {
+		t.Errorf("holders = %d, want only the parent's", got)
+	}
+	if Inherited(ModeAdmin) {
+		t.Error("a desktop lease must not cover admin work")
+	}
+	if !Inherited(ModeText) {
+		t.Error("a desktop lease covers text work")
+	}
+}
+
+func TestInheritedIgnoresStaleOrUnknownLeases(t *testing.T) {
+	home(t)
+	if err := os.MkdirAll(config.Paths().Holders, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	dead := Holder{PID: deadPID(t), Seq: 1, Mode: ModeAdmin}
+	if err := writeHolder(dead); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{dead.ID(), strconv.Itoa(os.Getpid()) + "-77", "garbage", "../x"} {
+		t.Setenv(LeaseEnv, id)
+		if Inherited(ModeText) {
+			t.Errorf("%q must not cover anything", id)
+		}
+	}
+}
+
+func TestCovers(t *testing.T) {
+	tests := []struct {
+		held, want Mode
+		ok         bool
+	}{
+		{ModeAdmin, ModeDesktop, true},
+		{ModeAdmin, ModeText, true},
+		{ModeDesktop, ModeText, true},
+		{ModeDesktop, ModeDesktop, true},
+		{ModeDesktop, ModeAdmin, false},
+		{ModeText, ModeText, true},
+		{ModeText, ModeDesktop, false},
+	}
+	for _, tc := range tests {
+		if got := covers(tc.held, tc.want); got != tc.ok {
+			t.Errorf("covers(%s, %s) = %v", tc.held, tc.want, got)
+		}
+	}
+}
