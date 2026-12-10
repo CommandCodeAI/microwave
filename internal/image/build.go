@@ -316,7 +316,10 @@ func InstallBase(ctx context.Context, isoPath string, p Progress) (err error) {
 		return waitErr
 	}
 
-	verified, err := sshx.PowerShellOK(ctx, verifyScript, sshx.Opts{Timeout: time.Minute})
+	// The first pwsh start in a fresh guest compiles .NET and took more than
+	// 3 minutes on a busy Mac in Low Power Mode, which threw away a finished
+	// install; give it room.
+	verified, err := sshx.PowerShellOK(ctx, verifyScript, sshx.Opts{Timeout: 5 * time.Minute})
 	if err != nil {
 		return fmt.Errorf("verify base image: %w", err)
 	}
