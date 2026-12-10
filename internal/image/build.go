@@ -324,7 +324,20 @@ func InstallBase(ctx context.Context, isoPath string, p Progress) (err error) {
 	// Hand freed blocks back so the qcow2 stays small.
 	sshx.PowerShell(ctx, "Optimize-Volume -DriveLetter C -ReTrim | Out-Null", sshx.Opts{Timeout: 10 * time.Minute})
 	sshx.PowerShell(ctx, "Stop-Computer -Force", sshx.Opts{Timeout: 10 * time.Second})
-	if !machine.waitExit(ctx, config.Scaled(3*time.Minute)) {
+	// Windows finishes installing updates (the OpenSSH feature among them) on
+	// this first shutdown ("Don't turn off your PC"). On a loaded Mac that
+	// took more than 9 minutes, and killing it then threw away a finished
+	// install, so the wait is long and the build screen keeps updating.
+	shutdownCtx, stopShutdownFrames := context.WithCancel(ctx)
+	framesDone := make(chan struct{})
+	go func() {
+		defer close(framesDone)
+		streamFrames(shutdownCtx, "install", p)
+	}()
+	exited := machine.waitExit(ctx, config.Scaled(20*time.Minute))
+	stopShutdownFrames()
+	<-framesDone
+	if !exited {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
