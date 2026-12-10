@@ -266,7 +266,27 @@ var Downloads = []Download{
 		SHA256: "0596d4e3f4df1d7c78eed39ac83576863a9fd663c90fac35f76ba7d2c8d79157",
 		Note:   "GitHub release asset digest",
 	},
+	{
+		// Node.js LTS for agents and test drivers, installed by the warm
+		// step: Windows (on the machine PATH) and WSL (/usr/local).
+		Name:   NodeMSI,
+		URL:    "https://nodejs.org/dist/v22.23.5/" + NodeMSI,
+		SHA256: "e01778455a929fa3b88ba102cca9527a9b39ca1c9fad1426c216e5e6d81b1a5a",
+		Note:   "nodejs.org SHASUMS256.txt",
+	},
+	{
+		Name:   NodeLinux,
+		URL:    "https://nodejs.org/dist/v22.23.5/" + NodeLinux,
+		SHA256: "2babb9eb5264860d540849f4b064a6fbdebcdc323657d9d382ce23d313fd5e09",
+		Note:   "nodejs.org SHASUMS256.txt",
+	},
 }
+
+// Node.js builds baked into the warm state (Windows MSI, WSL tarball).
+const (
+	NodeMSI   = "node-v22.23.5-arm64.msi"
+	NodeLinux = "node-v22.23.5-linux-arm64.tar.xz"
+)
 
 // Optional downloads are fetched on first use, never baked into the image.
 var VCRedist = Download{
