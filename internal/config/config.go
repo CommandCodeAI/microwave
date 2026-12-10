@@ -319,18 +319,103 @@ func HostFreePercent() (int, error) {
 // ErrLowMemory is returned (wrapped) when the host lacks headroom.
 var ErrLowMemory = errors.New("host memory is low")
 
+// macOS memory pressure levels (kern.memorystatus_vm_pressure_level).
+const (
+	PressureNormal   = 1
+	PressureWarn     = 2
+	PressureCritical = 4
+)
+
+// HostPressure is macOS's own memory pressure level, the one Activity
+// Monitor graphs. The "free" percentage counts memory macOS could reclaim,
+// so it reads 30% on a Mac that is gigabytes deep in swap; pressure doesn't.
+func HostPressure() (int, error) {
+	out, err := exec.Command("sysctl", "-n", "kern.memorystatus_vm_pressure_level").Output()
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(strings.TrimSpace(string(out)))
+}
+
+// HostSwapUsedMB is how much swap is in use, for messages.
+func HostSwapUsedMB() (int, error) {
+	out, err := exec.Command("sysctl", "-n", "vm.swapusage").Output()
+	if err != nil {
+		return 0, err
+	}
+	return parseSwapUsedMB(string(out))
+}
+
+var swapUsed = regexp.MustCompile(`used = ([0-9.]+)M`)
+
+func parseSwapUsedMB(raw string) (int, error) {
+	match := swapUsed.FindStringSubmatch(raw)
+	if match == nil {
+		return 0, fmt.Errorf("unexpected vm.swapusage: %q", strings.TrimSpace(raw))
+	}
+	used, err := strconv.ParseFloat(match[1], 64)
+	if err != nil {
+		return 0, err
+	}
+	return int(used), nil
+}
+
+// PressureName is the level as Activity Monitor words it.
+func PressureName(level int) string {
+	switch {
+	case level >= PressureCritical:
+		return "critical"
+	case level >= PressureWarn:
+		return "warning"
+	default:
+		return "normal"
+	}
+}
+
+// HostMemory is a reading of the host's memory state; zero values mean
+// "could not read" and never block a start.
+type HostMemory struct {
+	FreePercent int
+	Pressure    int
+	SwapUsedMB  int
+}
+
+// ReadHostMemory reads the host's memory state, leaving unreadable parts zero.
+func ReadHostMemory() HostMemory {
+	var reading HostMemory
+	reading.FreePercent, _ = HostFreePercent()
+	reading.Pressure, _ = HostPressure()
+	reading.SwapUsedMB, _ = HostSwapUsedMB()
+	return reading
+}
+
 // AssertHostMemory refuses to start a guest when the host is short on RAM,
-// unless <PREFIX>FORCE=1.
+// unless <PREFIX>FORCE=1. A guest started under memory pressure pages to
+// disk: Windows then crawls and installs, restores and commands time out.
 func AssertHostMemory(memMB int) error {
 	if Env("FORCE") == "1" {
 		return nil
 	}
-	level, err := HostFreePercent()
-	if err != nil || level >= MinHostFreePercent() {
-		return nil
+	return checkHostMemory(ReadHostMemory(), memMB, MinHostFreePercent())
+}
+
+func checkHostMemory(reading HostMemory, memMB, minFree int) error {
+	if reading.Pressure >= PressureWarn {
+		return fmt.Errorf("%w: macOS reports memory pressure %s (%s in swap); a %d MB guest would page to disk and Windows would crawl or time out. Close apps and retry, or set %s=1 to start anyway",
+			ErrLowMemory, PressureName(reading.Pressure), swapText(reading.SwapUsedMB), memMB, EnvName("FORCE"))
 	}
-	return fmt.Errorf("%w (%d%% free, need %d%%) for a %d MB guest; close something or set %s=1",
-		ErrLowMemory, level, MinHostFreePercent(), memMB, EnvName("FORCE"))
+	if reading.FreePercent > 0 && reading.FreePercent < minFree {
+		return fmt.Errorf("%w (%d%% free, need %d%%) for a %d MB guest; close something or set %s=1",
+			ErrLowMemory, reading.FreePercent, minFree, memMB, EnvName("FORCE"))
+	}
+	return nil
+}
+
+func swapText(usedMB int) string {
+	if usedMB >= 1024 {
+		return fmt.Sprintf("%.1f GB", float64(usedMB)/1024)
+	}
+	return fmt.Sprintf("%d MB", usedMB)
 }
 
 // AssertPortFree fails clearly when the SSH forward port is taken.

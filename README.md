@@ -267,8 +267,10 @@ drag. Put the files in a shared folder, or use `microwave cp`.
 
 - **Low Power Mode:** timeouts scale ×3 automatically (restores took 80 s
   instead of ~10 s there).
-- **Low host memory:** refuses to start below 15% free instead of swapping
-  the Mac to a halt.
+- **Low host memory:** refuses to start while macOS reports memory pressure
+  (Activity Monitor's graph is yellow or red) or below 15% free, instead of
+  swapping the guest to disk and grinding the Mac to a halt.
+  `MICROWAVE_FORCE=1` starts anyway.
 - **Stale SSH mux master after a guest reboot:** dropped before reconnecting.
 - **Windows' inbox `wsl.exe` stub:** the WSL MSI is installed. It's WSL1,
   because HVF guests get no nested virtualization.
