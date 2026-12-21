@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -369,5 +370,36 @@ func TestWaitMetNeedsACompleteWalkToConfirmGone(t *testing.T) {
 		if got := waitMet(tc.found, tc.gone); got != tc.want {
 			t.Errorf("waitMet(%+v, gone=%v) = %v", tc.found, tc.gone, got)
 		}
+	}
+}
+
+func TestParseTreeRefusesOversizedSnapshots(t *testing.T) {
+	snapshot := func(count int, parent func(i int) int) []byte {
+		var b strings.Builder
+		b.WriteString(`{"snapshot":1,"screen":[800,600],"nodes":[{"p":-1}`)
+		for i := 1; i < count; i++ {
+			fmt.Fprintf(&b, `,{"p":%d}`, parent(i))
+		}
+		b.WriteString("]}")
+		return []byte(b.String())
+	}
+	flat, chain := func(int) int { return 0 }, func(i int) int { return i - 1 }
+	for _, tc := range []struct {
+		name string
+		raw  []byte
+		ok   bool
+	}{
+		{"as wide as a walk may be", snapshot(MaxNodes, flat), true},
+		{"wider", snapshot(MaxNodes+1, flat), false},
+		{"as deep as a walk may be", snapshot(MaxDepth+1, chain), true},
+		{"deeper", snapshot(MaxDepth+2, chain), false},
+	} {
+		if _, err := parseTree(tc.raw, 800, 600); (err == nil) != tc.ok {
+			t.Errorf("%s: err %v", tc.name, err)
+		}
+	}
+	long, err := parseTree([]byte(`{"nodes":[{"p":-1,"n":"`+strings.Repeat("é", maxText+50)+`"}]}`), 800, 600)
+	if err != nil || len([]rune(long.Root.Name)) != maxText+1 {
+		t.Errorf("a long name is cut: %v", err)
 	}
 }
