@@ -71,7 +71,9 @@ func fakeMicrosoft(t *testing.T, skipCheck bool) (*Client, func() string) {
 			w.Write([]byte(`{"Errors":[{"Key":"ErrorSettings.SentinelReject","Value":"Sentinel marked this request as rejected.","Type":8}]}`))
 			return
 		}
-		w.Write([]byte(fixture(t, "links.json")))
+		// The recorded expiry is long past; a live link expires in a day.
+		expires := time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339Nano)
+		w.Write([]byte(strings.Replace(fixture(t, "links.json"), "2026-12-11T15:06:19.5982294Z", expires, 1)))
 	})
 	mux.HandleFunc("/page", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(fixture(t, "hashpage.html")))
