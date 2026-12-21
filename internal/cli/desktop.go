@@ -366,6 +366,9 @@ func (a *app) termClipboard() *cobra.Command {
 			return err
 		}
 		a.out.Emit("term clipboard", map[string]any{"text": text})
+		if isTerminal(os.Stdout) {
+			text = ui.Printable(text) // a pipe or --json gets the exact text
+		}
 		a.out.Line("%s", text)
 		return nil
 	})
