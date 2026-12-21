@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the npm package for the version tag at HEAD and packs it into dist/.
-# Publishing stays a manual step: npm publish dist/<tarball> --access public
+# Publishing stays a manual step: npm publish ./dist/<tarball>
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -27,9 +27,8 @@ cp npm/package.json "$stage/pkg/package.json"
 (cd "$stage/pkg" && npm pkg set version="$version")
 (cd "$stage/pkg" && npm pack --pack-destination "$stage/out" >/dev/null)
 
-tarball="microwave-$version.tgz"
-ls "$stage/out" | grep -qx "vipulgupta2048-$tarball" || { echo "npm pack did not produce the expected tarball" >&2; exit 1; }
-tarball="vipulgupta2048-$tarball"
+tarball="microwave-cli-$version.tgz"
+ls "$stage/out" | grep -qx "$tarball" || { echo "npm pack did not produce the expected tarball" >&2; exit 1; }
 files=$(tar -tzf "$stage/out/$tarball" | sort | tr '\n' ' ')
 [ "$files" = "package/LICENSE package/README.md package/bin/microwave package/package.json " ] || { echo "unexpected tarball contents: $files" >&2; exit 1; }
 
