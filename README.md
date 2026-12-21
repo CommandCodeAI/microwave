@@ -27,11 +27,13 @@ it works
 
 ## Install
 
-You need an Apple Silicon Mac on macOS 15+, [Go](https://go.dev/dl/), and QEMU 11.1 or newer (`brew install qemu`). The first build takes about 40 GB of free disk; 16 GB of RAM is recommended.
+You need an Apple Silicon Mac on macOS 15+ and QEMU 11.1 or newer (`brew install qemu`). The first build takes about 40 GB of free disk; 16 GB of RAM is recommended.
 
 ```bash
-go install github.com/vipulgupta2048/microwave/cmd/microwave@latest
+npm install -g microwave-cli
 ```
+
+Or with [Go](https://go.dev/dl/): `go install github.com/vipulgupta2048/microwave/cmd/microwave@latest`.
 
 ```bash
 microwave doctor

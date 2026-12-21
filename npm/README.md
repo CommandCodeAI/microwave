@@ -1,4 +1,4 @@
-# microwave
+# microwave-cli
 
 Real Windows for your agents. Reheated in seconds, gone when they're done.
 
@@ -7,14 +7,17 @@ This package is the prebuilt `microwave` binary for macOS on Apple Silicon.
 QEMU 11.1+ comes from `brew install qemu`.
 
 ```bash
-npx -y @vipulgupta2048/microwave doctor
-npx -y @vipulgupta2048/microwave setup
+npm install -g microwave-cli
+microwave doctor
+microwave setup
 ```
+
+The command is `microwave`. To run it without installing: `npx -y microwave-cli doctor`.
 
 MCP config for your agent:
 
 ```json
-{ "mcpServers": { "windows": { "command": "npx", "args": ["-y", "@vipulgupta2048/microwave", "mcp"] } } }
+{ "mcpServers": { "microwave": { "command": "npx", "args": ["-y", "microwave-cli", "mcp"] } } }
 ```
 
 Docs: https://github.com/vipulgupta2048/microwave
