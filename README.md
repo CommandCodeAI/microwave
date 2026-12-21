@@ -69,6 +69,7 @@ microwave setup
 | `microwave term shot -o term.png` · `screenshot -o screen.png` | Screenshot the terminal, or the whole screen |
 | `microwave shell --shell gitbash` | An interactive shell |
 | `microwave vnc` | Watch the desktop in Screen Sharing |
+| `microwave agents` · `agents add` · `agents remove` | Connect microwave to the coding agents on this Mac |
 
 `exec` streams output and exits with the guest command's exit code. Every command takes `--json` and then prints exactly one JSON object on stdout.
 
@@ -76,15 +77,34 @@ Exit codes: `0` ok · `1` failed (or the guest's own code for `exec`) · `2` set
 
 ## For agents
 
-**MCP.** Add to your agent's MCP config:
+**One command.** `microwave agents add` adds the MCP server to every coding
+agent it finds on this Mac, and installs the skill where the agent has a skills
+folder. `microwave agents` shows what it found and what is connected;
+`--dry-run` prints the exact change first; `microwave agents remove` undoes it.
+Existing config is kept, and a `.bak` copy is made before the first edit. A file
+that changes while microwave edits it is left alone (run the command again), so
+quit an agent that rewrites its own config while running, such as Claude Code,
+before `agents add`.
 
-```json
-{ "mcpServers": { "windows": { "command": "microwave", "args": ["mcp"] } } }
-```
+| Agent | MCP config | Skill folder |
+| --- | --- | --- |
+| Claude Code (`claude`) | `~/.claude.json` | `~/.claude/skills` |
+| Codex (`codex`) | `~/.codex/config.toml` | `~/.agents/skills` |
+| Cursor (`cursor`) | `~/.cursor/mcp.json` | `~/.cursor/skills` |
+| VS Code, Copilot (`vscode`) | `~/.copilot/mcp-config.json` | `~/.copilot/skills` |
+| Gemini CLI (`gemini`) | `~/.gemini/settings.json` | `~/.gemini/skills` |
+| Antigravity (`antigravity`) | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills` |
+| Zed (`zed`) | `~/.config/zed/settings.json` | `~/.agents/skills` |
+| Kiro (`kiro`) | `~/.kiro/settings/mcp.json` | `~/.kiro/skills` |
+| Command Code (`commandcode`) | `~/.commandcode/mcp.json` | `~/.commandcode/skills` |
+| Devin CLI (`devin`) | `~/.config/devin/mcp_config.json` | `~/.config/devin/skills` |
+
+**MCP, by hand.** Any other agent: add a stdio server named `microwave` that
+runs `microwave mcp`, e.g. `{ "mcpServers": { "microwave": { "command": "/path/to/microwave", "args": ["mcp"] } } }`.
 
 Tools: `windows_up`, `windows_down`, `windows_status`, `windows_exec`, `windows_copy_in`, `windows_copy_out`, `windows_screenshot` (returns the image), `windows_terminal_open`, `windows_type`, `windows_key`, `windows_click`, `windows_clipboard`, `windows_terminal_close`.
 
-**Skill.** `microwave skill` prints a standard `SKILL.md` that teaches any agent when and how to use it. Save it as `microwave/SKILL.md` in your agent's skills folder, or append it to your project's `AGENTS.md`.
+**Skill, by hand.** `microwave skill` prints a standard `SKILL.md` that teaches any agent when and how to use it. Save it as `microwave/SKILL.md` in your agent's skills folder, or append it to your project's `AGENTS.md`.
 
 **Many agents, one VM.** Agents share the VM through file leases in the cache dir. Text work (`exec`, `cp`) runs in parallel. Desktop work (`term`) is one agent at a time, and the rest wait their turn. Admin work (`setup`, `bench`, `reset`) runs alone. `down` refuses while someone is mid-call (`--force` overrides).
 
