@@ -67,7 +67,10 @@ microwave setup
 | `microwave term open --host wt --shell powershell -- 'Get-Date'` | Open a real Windows Terminal window |
 | `microwave term type 'echo hi'` · `term key enter` | Type into it, press keys |
 | `microwave term click 400 300` · `term move` · `term scroll` · `term drag` | The mouse, in pixels of the 800x600 screenshot; `--button right`, `--double` |
-| `microwave term clipboard` | Read the desktop clipboard as text |
+| `microwave term clipboard` | Read the desktop clipboard as text (`clipboard set 'text'` writes it) |
+| `microwave term ui tree` · `ui find Settings --role button` | The screen as elements: roles, names, states, boxes |
+| `microwave term ui click Settings` · `ui wait 'Save as'` | Click by name, or wait for something to appear (`--gone`: disappear) |
+| `microwave term ui ocr` · `ui click --ocr Yes` | Read or click on-screen text with Windows' own OCR |
 | `microwave term shot -o term.png` · `screenshot -o screen.png` | Screenshot the terminal, or the whole screen |
 | `microwave shell --shell gitbash` | An interactive shell |
 | `microwave vnc` | Watch the desktop in Screen Sharing |
@@ -104,7 +107,20 @@ before `agents add`.
 **MCP, by hand.** Any other agent: add a stdio server named `microwave` that
 runs `microwave mcp`, e.g. `{ "mcpServers": { "microwave": { "command": "/path/to/microwave", "args": ["mcp"] } } }`.
 
-Tools: `windows_up`, `windows_down`, `windows_status`, `windows_exec`, `windows_copy_in`, `windows_copy_out`, `windows_screenshot` (returns the image), `windows_terminal_open`, `windows_type`, `windows_key`, `windows_click`, `windows_move`, `windows_scroll`, `windows_drag`, `windows_clipboard`, `windows_terminal_close`.
+Tools: `windows_up`, `windows_down`, `windows_status`, `windows_exec`, `windows_copy_in`, `windows_copy_out`, `windows_screenshot` (returns the image), `windows_terminal_open`, `windows_type`, `windows_key`, `windows_click`, `windows_move`, `windows_scroll`, `windows_drag`, `windows_clipboard`, `windows_clipboard_set`, `windows_terminal_close`, `windows_ui_tree`, `windows_ui_find`, `windows_ui_click`, `windows_ui_wait`, `windows_ocr`.
+
+**Read the screen as elements, not pixels.** `term ui` (and the
+`windows_ui_*` tools) walk the UI Automation tree in the logged-in session:
+every element has a role, name, automation id, value, state, the actions a
+click can use and its box in screenshot pixels, so it can be clicked
+directly. `ui click` uses the element's own pattern (invoke, toggle, select,
+expand) when it has one, which works even when the element is covered, and
+the real mouse otherwise. A `ref` from `tree` or `find` clicks exactly that
+element without searching again. For apps with no accessibility tree, `--ocr`
+reads the screenshot itself (the QMP screendump) with Windows' own OCR and
+clicks the text with the real mouse. UAC prompts run on the secure desktop,
+which UI Automation in the user session cannot reach; OCR plus a QMP click
+does not depend on that session.
 
 **Skill, by hand.** `microwave skill` prints a standard `SKILL.md` that teaches any agent when and how to use it. Save it as `microwave/SKILL.md` in your agent's skills folder, or append it to your project's `AGENTS.md`.
 
