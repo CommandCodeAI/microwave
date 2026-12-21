@@ -95,7 +95,17 @@ type Agent struct {
 	hint   string
 }
 
+// npx is the command saved when microwave itself was started by npx; npmPackage
+// is the package it runs (npm/package.json).
+const (
+	npx        = "npx"
+	npmPackage = "microwave-cli"
+)
+
 func stdio(command string) []pair {
+	if command == npx {
+		return []pair{{"command", npx}, {"args", []string{"-y", npmPackage, "mcp"}}}
+	}
 	return []pair{{"command", command}, {"args", []string{"mcp"}}}
 }
 
@@ -287,7 +297,8 @@ var brewBins = []string{"/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/
 // with symlinks resolved, except that a Homebrew Cellar path (which changes
 // on every upgrade) keeps the stable symlink in Homebrew's own bin folder.
 // Any other symlink (a project-local link, say) is resolved, so what gets
-// written into user-wide configs is the real file.
+// written into user-wide configs is the real file. A binary npx downloaded
+// lives in npm's cache, which npm may clear, so then it is npx itself.
 func Executable() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -305,6 +316,9 @@ func Executable() (string, error) {
 }
 
 func stableExecutable(exe, resolved string) string {
+	if strings.Contains(resolved, "/_npx/") {
+		return npx
+	}
 	if !strings.Contains(resolved, "/Cellar/") || strings.Contains(exe, "/Cellar/") {
 		return resolved
 	}

@@ -574,6 +574,31 @@ func TestStableExecutableOnlyTrustsHomebrewBin(t *testing.T) {
 	}
 }
 
+func TestStartedByNpxSavesNpxNotItsCache(t *testing.T) {
+	cached := "/Users/me/.npm/_npx/ef05bd08fa9a47f8/node_modules/microwave-cli/bin/microwave"
+	command := stableExecutable("/Users/me/.npm/_npx/ef05bd08fa9a47f8/node_modules/.bin/microwave", cached)
+	if command != "npx" {
+		t.Fatalf("command %q", command)
+	}
+	e := testEnv(t)
+	for _, id := range []string{"cursor", "codex"} {
+		a, _ := Find(id)
+		if r := a.Add(e, Options{Command: command}); r.Error != "" {
+			t.Fatal(r.Error)
+		}
+		raw, err := os.ReadFile(a.config(e))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.ReplaceAll(string(raw), " ", ""); !strings.Contains(got, `["-y","microwave-cli","mcp"]`) || strings.Contains(got, "_npx") {
+			t.Errorf("%s config:\n%s", id, got)
+		}
+		if r := a.Inspect(e, command); r.MCP != Connected {
+			t.Errorf("%s is %s after add", id, r.MCP)
+		}
+	}
+}
+
 func TestSharedSkillFolderSurvivesRemovingOneAgent(t *testing.T) {
 	e := testEnv(t)
 	codex, _ := Find("codex")
