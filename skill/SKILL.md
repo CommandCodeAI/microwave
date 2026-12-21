@@ -79,6 +79,8 @@ problem, the message says how to fix it (for example run `microwave setup` once)
   Desktop work (`term ...`) is one agent at a time; admin work (`setup`, `bench`, `reset`) runs alone.
 - Every call holds a lease. `down` refuses while another agent is mid-call; use `--force` only when you
   are sure nobody else needs the VM.
+- A job that makes many calls (a test run) holds one lease for its whole life: start `microwave lease` and
+  run the job's own calls with `MICROWAVE_LEASE` set to it, so they are covered instead of queueing behind it.
 - Do not `down` a VM you did not start. It stops by itself after 10 idle minutes (4 hours at most).
 - State is not persistent: copy results out with `cp` before the VM stops.
 
