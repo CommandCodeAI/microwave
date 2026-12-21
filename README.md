@@ -41,7 +41,7 @@ microwave doctor
 microwave setup
 ```
 
-`setup` checks your Mac, then asks for a Windows 11 ARM64 ISO link from [Microsoft's download page](https://www.microsoft.com/software-download/windows11arm64). The link is per-session, so you paste it, or pass `--iso-file` for an ISO you already have. It verifies and downloads everything else and builds the image unattended, in about 30 minutes with live progress. It only runs once.
+`setup` checks your Mac, then fetches a fresh Windows 11 ARM64 (English, United States) ISO link from Microsoft's own download service. The ISO is verified against the pinned sha256 or the one Microsoft publishes on [its download page](https://www.microsoft.com/software-download/windows11arm64). If the lookup fails, `setup` says why and asks for a link from that page; you can also pass `--iso-url` or `--iso-file` yourself. It then verifies and downloads everything else and builds the image unattended, in about 30 minutes with live progress. It only runs once.
 
 ## What your agent gets
 
