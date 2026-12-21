@@ -66,6 +66,7 @@ microwave setup
 | `microwave up --share ./project` | Opt-in shared folder, appears as `Z:` in Windows (`--share-ro` for read-only) |
 | `microwave term open --host wt --shell powershell -- 'Get-Date'` | Open a real Windows Terminal window |
 | `microwave term type 'echo hi'` · `term key enter` | Type into it, press keys |
+| `microwave term click 400 300` · `term move` · `term scroll` · `term drag` | The mouse, in pixels of the 800x600 screenshot; `--button right`, `--double` |
 | `microwave term clipboard` | Read the desktop clipboard as text |
 | `microwave term shot -o term.png` · `screenshot -o screen.png` | Screenshot the terminal, or the whole screen |
 | `microwave shell --shell gitbash` | An interactive shell |
@@ -103,7 +104,7 @@ before `agents add`.
 **MCP, by hand.** Any other agent: add a stdio server named `microwave` that
 runs `microwave mcp`, e.g. `{ "mcpServers": { "microwave": { "command": "/path/to/microwave", "args": ["mcp"] } } }`.
 
-Tools: `windows_up`, `windows_down`, `windows_status`, `windows_exec`, `windows_copy_in`, `windows_copy_out`, `windows_screenshot` (returns the image), `windows_terminal_open`, `windows_type`, `windows_key`, `windows_click`, `windows_clipboard`, `windows_terminal_close`.
+Tools: `windows_up`, `windows_down`, `windows_status`, `windows_exec`, `windows_copy_in`, `windows_copy_out`, `windows_screenshot` (returns the image), `windows_terminal_open`, `windows_type`, `windows_key`, `windows_click`, `windows_move`, `windows_scroll`, `windows_drag`, `windows_clipboard`, `windows_terminal_close`.
 
 **Skill, by hand.** `microwave skill` prints a standard `SKILL.md` that teaches any agent when and how to use it. Save it as `microwave/SKILL.md` in your agent's skills folder, or append it to your project's `AGENTS.md`.
 
