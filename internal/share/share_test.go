@@ -1,6 +1,7 @@
 package share
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -10,6 +11,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"golang.org/x/net/webdav"
 )
 
 func TestParse(t *testing.T) {
@@ -311,5 +314,53 @@ func TestServerCapsXMLBodies(t *testing.T) {
 	big := strings.Repeat("x", maxXMLBody+1024)
 	if code, _ := do(t, "PROPFIND", local(st, st.Shares[0], ""), big); code < 400 {
 		t.Errorf("oversized PROPFIND = %d", code)
+	}
+}
+
+const lockBody = `<?xml version="1.0"?><D:lockinfo xmlns:D="DAV:"><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype><D:owner>%s</D:owner></D:lockinfo>`
+
+func TestServerCapsLocks(t *testing.T) {
+	st := serve(t, Spec{Dir: t.TempDir(), Drive: "Z:"})
+	lock := func(name, owner string) int {
+		code, _ := do(t, "LOCK", local(st, st.Shares[0], name), fmt.Sprintf(lockBody, owner))
+		return code
+	}
+	if code := lock("big", strings.Repeat("x", maxLockBody)); code < 400 {
+		t.Errorf("oversized LOCK = %d", code)
+	}
+	for i := range maxLocks {
+		if code := lock("f"+itoa(i), "o"); code != 201 {
+			t.Fatalf("lock %d = %d", i, code)
+		}
+	}
+	if code := lock("one-too-many", "o"); code != 423 {
+		t.Errorf("lock past the limit = %d, want 423", code)
+	}
+}
+
+func TestLimitedLocksFreeReleasedAndExpired(t *testing.T) {
+	l, now := newLimitedLocks(), time.Now()
+	create := func(at time.Time, i int, d time.Duration) (string, error) {
+		return l.Create(at, webdav.LockDetails{Root: "/" + itoa(i), Duration: d, ZeroDepth: true})
+	}
+	var last string
+	for i := range maxLocks {
+		token, err := create(now, i, time.Minute)
+		if err != nil {
+			t.Fatal(err)
+		}
+		last = token
+	}
+	if _, err := create(now, maxLocks, time.Minute); err == nil {
+		t.Fatal("over the limit must fail")
+	}
+	if err := l.Unlock(now, last); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := create(now, maxLocks, time.Minute); err != nil {
+		t.Errorf("a released lock frees its place: %v", err)
+	}
+	if _, err := create(now.Add(2*time.Minute), maxLocks+1, time.Minute); err != nil {
+		t.Errorf("expired locks free their place: %v", err)
 	}
 }
