@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/CommandCodeAI/microwave/internal/config"
@@ -130,6 +131,26 @@ func (t *tailBuffer) Write(p []byte) (int, error) {
 
 func (t *tailBuffer) String() string { return string(t.buf) }
 
+// maxCapture is the most output of one stream a buffered call keeps. The
+// guest is untrusted: without a limit it could fill the Mac's memory. The
+// largest real reply (a full UI tree) is a few MB.
+const maxCapture = 32 << 20
+
+// capture buffers up to maxCapture bytes; past that it calls overflow (once
+// or more) and refuses the write.
+type capture struct {
+	buf      bytes.Buffer
+	overflow func()
+}
+
+func (c *capture) Write(p []byte) (int, error) {
+	if c.buf.Len()+len(p) > maxCapture {
+		c.overflow()
+		return 0, errors.New("output limit reached")
+	}
+	return c.buf.Write(p)
+}
+
 // sshFailed is the exit status ssh itself uses for any connection error.
 const sshFailed = 255
 
@@ -192,7 +213,9 @@ func Run(ctx context.Context, command string, o Opts) Result {
 	// Windows sshd may never deliver EOF on stdin, so payloads end with an
 	// explicit marker the reader stops at (see UploadText).
 	cmd.Stdin = strings.NewReader(o.Input)
-	var outBuf, errBuf bytes.Buffer
+	var tooMuch atomic.Bool
+	overflow := func() { tooMuch.Store(true); cancel() }
+	outBuf, errBuf := capture{overflow: overflow}, capture{overflow: overflow}
 	tail := &tailBuffer{limit: errTailLimit}
 	var errSink io.Writer = &errBuf
 	cmd.Stdout = &outBuf
@@ -204,7 +227,7 @@ func Run(ctx context.Context, command string, o Opts) Result {
 	}
 	cmd.Stderr = io.MultiWriter(errSink, tail)
 	err := cmd.Run()
-	res := Result{Code: exitCode(err), Stdout: outBuf.String(), Stderr: errBuf.String(), StderrTail: tail.String()}
+	res := Result{Code: exitCode(err), Stdout: outBuf.buf.String(), Stderr: errBuf.buf.String(), StderrTail: tail.String()}
 	// Our own deadline only: when the parent ctx expired too, runCtx
 	// inherits its error, and that is the caller's deadline, not ours.
 	res.TimedOut = errors.Is(runCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
@@ -212,6 +235,10 @@ func Run(ctx context.Context, command string, o Opts) Result {
 		res.Code = -1
 	}
 	res.Transport = !res.TimedOut && IsTransportFailure(res.Code, res.StderrTail)
+	if tooMuch.Load() {
+		res.Code, res.TimedOut, res.Transport = -1, false, true
+		res.StderrTail = fmt.Sprintf("the guest sent more than %d MB; the call was stopped", maxCapture>>20)
+	}
 	return res
 }
 
