@@ -63,6 +63,7 @@ microwave setup
 | `microwave exec --shell wsl --cwd C:/box/work -- 'ls -la'` | Run in a working directory |
 | `microwave cp ./app.zip win:C:/box/work/` | Copy from the Mac into Windows |
 | `microwave cp -r win:C:/box/work/out ./out` | Copy from Windows back to the Mac |
+| `microwave up --share ./project` | Opt-in shared folder, appears as `Z:` in Windows (`--share-ro` for read-only) |
 | `microwave term open --host wt --shell powershell -- 'Get-Date'` | Open a real Windows Terminal window |
 | `microwave term type 'echo hi'` · `term key enter` | Type into it, press keys |
 | `microwave term clipboard` | Read the desktop clipboard as text |
@@ -132,7 +133,7 @@ first `up` after a Mac reboot reads it from disk, so it's slower.
 It never boots. `setup` boots Windows once, waits until it goes idle, and saves the running machine to a file. Every `up` restores that file onto a throwaway copy-on-write disk, so Windows is already logged in with SSH listening. The details are under "How it's fast" below.
 
 **Is it safe to let an agent loose in it?**
-The guest has no bridge to your network, no shared folders, no clipboard bridge and none of your credentials. The only way in is SSH on 127.0.0.1 with a key made for this install, and `up --offline` cuts the guest's outbound traffic entirely. Nothing from the guest runs on your Mac.
+The guest has no bridge to your network, no clipboard bridge and none of your credentials, and it sees none of your folders unless you pass `--share`. The only way in is SSH on 127.0.0.1 with a key made for this install, and `up --offline` cuts the guest's outbound traffic entirely. Nothing from the guest runs on your Mac.
 
 **What if an agent crashes and leaves it running?**
 A supervisor owns QEMU and kills it if the supervisor dies. Every command has a hard deadline, and an idle watchdog stops the VM after 10 minutes with no SSH session or activity, with a 4 hour lifetime cap. `down` prints any leftover QEMU and exits 1.
@@ -145,6 +146,44 @@ Windows 11 ARM64, built from Microsoft's ISO. WSL is WSL1, because guests under 
 
 **Does it work on Intel Macs, Linux or Windows hosts?**
 No. It is early and Apple Silicon only. The speed trick is specific to Apple's hypervisor (HVF); a Linux/KVM host is a plausible later target, but it isn't built.
+
+<details>
+<summary><b>Shared folders</b></summary>
+
+Off by default. Opt in at start with `--share <folder>[:<drive or folder>]`
+(`--share-ro` for a folder Windows can only read). Both repeat.
+
+```bash
+microwave up --share ./project                  # Z: in Windows (next free letter, Z down)
+microwave up --share ./src:Y: --share-ro ~/docs # Y: read-write, Z: read-only
+microwave up --share './project:C:\work\project'  # a folder in the guest that links to it
+```
+
+Files are live both ways: create one on the Mac and open it from `cmd`
+or PowerShell; write one in Windows and it is on the Mac.
+Shares only exist for the VM that `up --share` started, `status` lists
+them, and `down` (or the idle stop) removes them. They apply to a fresh
+start: an already-running VM is left as it is. `--offline` cannot be
+combined with `--share`. The MCP `windows_up` tool takes the same thing as
+`share` and `shareReadOnly` (Mac folders there must be absolute paths).
+
+How: the VM is restored from a saved running state, so new virtual hardware
+(virtio-fs, virtio-9p) cannot be added at `up`, and Windows has no inbox
+driver for them anyway. Instead the detached supervisor serves the folder
+over WebDAV on `127.0.0.1` behind a random per-run path, and `up` maps it
+in the guest with `net use` through Windows' own WebDAV client. Nothing is
+added to the image and the restore is untouched. Limits: Windows'
+WebDAV client caches directory listings for a short while, so a file made
+on the Mac can take a moment to show up in an already-open folder; it is
+slower than a local disk, and symlinks are not followed outside the shared
+folder. The shared folder is not a place for secrets you would not hand to
+the guest: the guest can read and (unless read-only) change everything in it.
+
+**Drag and drop.** Not supported: microwave has no desktop window of its
+own, the guest is shown through Screen Sharing (VNC), which carries no file
+drag. Put the files in a shared folder, or use `microwave cp`.
+
+</details>
 
 <details>
 <summary><b>How it's fast</b> (for the curious)</summary>
@@ -180,8 +219,18 @@ No. It is early and Apple Silicon only. The speed trick is specific to Apple's h
   guest host key in its own known_hosts.
 - **VNC:** off by default. With `--vnc` it listens on 127.0.0.1 only, with a
   random password set over QMP (never in argv), stored 0600.
-- **No host credentials in the guest,** no shared folders, no clipboard
-  bridge. Nothing from the guest is executed on the host.
+- **No host credentials in the guest,** no clipboard bridge. Nothing from
+  the guest is executed on the host.
+- **Shared folders:** off unless you pass `--share` / `--share-ro`. Then
+  one folder per flag, served on 127.0.0.1 only (the guest reaches it
+  through user-mode networking), behind a random path per run, and nothing
+  outside the folder is reachable (symlinks and `..` cannot escape).
+  `--share-ro` refuses every write at the server. The secret path is kept
+  in a 0600 file and handed to the guest over stdin, never on a command
+  line, and the guest copy is deleted after mapping. The server dies with
+  the VM; nothing is left running or mapped after `down`. An agent using
+  the MCP `windows_up` tool can choose which Mac folders to share, so only
+  give it to agents you would trust with those folders.
 - **Downloads:** official publishers only (Microsoft, GitHub releases of
   Git for Windows/PowerShell/WSL, Canonical, Fedora virtio-win), each with
   a pinned sha256 checked before use. See `internal/config/config.go`.
