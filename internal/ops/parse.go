@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/config"
 )
 
 // GuestPrefix marks the guest side of a copy: "win:C:/box/work/".

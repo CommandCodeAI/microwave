@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/config"
 )
 
 const progressInterval = 500 * time.Millisecond

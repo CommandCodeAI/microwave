@@ -6,12 +6,12 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/ops"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/ui"
 	"github.com/spf13/cobra"
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/ops"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
-	"github.com/vipulgupta2048/microwave/internal/ui"
 )
 
 // copyResult is the JSON shape of `cp`.

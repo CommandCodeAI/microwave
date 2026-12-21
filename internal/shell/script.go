@@ -15,8 +15,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/config"
 )
 
 // IDPlaceholder stands for the per-call file id in ScriptFor's launch

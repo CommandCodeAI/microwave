@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CommandCodeAI/microwave/internal/desktop"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/ops"
 	"github.com/spf13/cobra"
-	"github.com/vipulgupta2048/microwave/internal/desktop"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/ops"
 )
 
 // Defaults for UI walks: a tree of the foreground window stays small; a

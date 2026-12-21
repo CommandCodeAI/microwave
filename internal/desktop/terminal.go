@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
 )
 
 // Guest executables for the terminal's shell.

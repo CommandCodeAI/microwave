@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
 )
 
 // Scope is where a UI walk starts and how far it goes.

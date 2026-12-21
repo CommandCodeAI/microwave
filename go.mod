@@ -1,4 +1,4 @@
-module github.com/vipulgupta2048/microwave
+module github.com/CommandCodeAI/microwave
 
 go 1.27.4
 

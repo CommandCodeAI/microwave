@@ -24,10 +24,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/qmp"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/qmp"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
 )
 
 // Screen is the guest's resolution (ramfb).

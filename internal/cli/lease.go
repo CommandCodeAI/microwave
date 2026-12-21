@@ -6,11 +6,11 @@ import (
 	"io"
 	"os"
 
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/ops"
+	"github.com/CommandCodeAI/microwave/internal/vm"
 	"github.com/spf13/cobra"
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/ops"
-	"github.com/vipulgupta2048/microwave/internal/vm"
 )
 
 // leasePayload is the JSON shape of `lease`, printed once the lease is held.

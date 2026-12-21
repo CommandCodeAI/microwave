@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/lock"
 )
 
 func TestJudge(t *testing.T) {

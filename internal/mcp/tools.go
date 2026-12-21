@@ -9,15 +9,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/desktop"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/ops"
+	"github.com/CommandCodeAI/microwave/internal/share"
+	"github.com/CommandCodeAI/microwave/internal/shell"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/vm"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/desktop"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/ops"
-	"github.com/vipulgupta2048/microwave/internal/share"
-	"github.com/vipulgupta2048/microwave/internal/shell"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
-	"github.com/vipulgupta2048/microwave/internal/vm"
 )
 
 // Hard limits so no tool call can hang an agent forever.

@@ -20,4 +20,4 @@ MCP config for your agent:
 { "mcpServers": { "microwave": { "command": "npx", "args": ["-y", "microwave-cli", "mcp"] } } }
 ```
 
-Docs: https://github.com/vipulgupta2048/microwave
+Docs: https://github.com/CommandCodeAI/microwave

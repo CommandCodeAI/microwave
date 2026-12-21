@@ -11,8 +11,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/qemu"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/qemu"
 )
 
 // Check is one host requirement and how to fix it when it fails.

@@ -10,10 +10,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/CommandCodeAI/microwave/internal/agents"
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/ui"
 	"github.com/spf13/cobra"
-	"github.com/vipulgupta2048/microwave/internal/agents"
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/ui"
 )
 
 // app holds the state shared by every command.

@@ -6,14 +6,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/image"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/share"
+	"github.com/CommandCodeAI/microwave/internal/ui"
+	"github.com/CommandCodeAI/microwave/internal/vm"
 	"github.com/spf13/cobra"
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/image"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/share"
-	"github.com/vipulgupta2048/microwave/internal/ui"
-	"github.com/vipulgupta2048/microwave/internal/vm"
 )
 
 // statusPayload is the stable JSON shape of `status`.

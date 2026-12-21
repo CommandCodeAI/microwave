@@ -6,11 +6,11 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/mcp"
+	"github.com/CommandCodeAI/microwave/internal/vm"
+	"github.com/CommandCodeAI/microwave/skill"
 	"github.com/spf13/cobra"
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/mcp"
-	"github.com/vipulgupta2048/microwave/internal/vm"
-	"github.com/vipulgupta2048/microwave/skill"
 )
 
 func (a *app) mcpCmd() *cobra.Command {

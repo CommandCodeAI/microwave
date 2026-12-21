@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vipulgupta2048/microwave/internal/share"
+	"github.com/CommandCodeAI/microwave/internal/share"
 )
 
 func TestMountLineDrive(t *testing.T) {

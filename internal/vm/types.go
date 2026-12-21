@@ -7,8 +7,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/share"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/share"
 )
 
 // Phase is a step of Up.

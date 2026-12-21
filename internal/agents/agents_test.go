@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vipulgupta2048/microwave/skill"
+	"github.com/CommandCodeAI/microwave/skill"
 )
 
 const bin = "/opt/microwave/bin/microwave"

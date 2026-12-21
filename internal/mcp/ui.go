@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CommandCodeAI/microwave/internal/desktop"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/ops"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/vipulgupta2048/microwave/internal/desktop"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/ops"
 )
 
 // Defaults for UI walks, as in the CLI: a tree of the foreground window

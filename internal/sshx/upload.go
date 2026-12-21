@@ -4,7 +4,7 @@ import (
 	"encoding/base64"
 	"strings"
 
-	"github.com/vipulgupta2048/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/brand"
 )
 
 const (
