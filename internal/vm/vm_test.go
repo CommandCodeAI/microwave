@@ -120,7 +120,7 @@ func TestHasActiveLease(t *testing.T) {
 // Running means ready: QEMU alive while Up is still restoring must not read
 // as a usable VM.
 func TestRunningNeedsTheReadyFile(t *testing.T) {
-	t.Setenv("MICROWAVE_HOME", t.TempDir())
+	t.Setenv("WINDOWS_HOME", t.TempDir())
 	paths := config.Paths()
 	if err := os.MkdirAll(paths.Run, 0o700); err != nil {
 		t.Fatal(err)

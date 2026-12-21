@@ -161,14 +161,14 @@ func nearestExisting(path string) string {
 
 func checkDisk() Check {
 	home := config.Home()
-	check := Check{Name: "Free disk", Fix: fmt.Sprintf("free space on the volume holding %s, or set %s to a bigger volume", home, config.EnvName("HOME"))}
+	check := Check{Name: "Free disk", Fix: fmt.Sprintf("free space on the volume holding %s, or set %s to a bigger volume", home, config.RootEnv)}
 	free, err := freeBytes(home)
 	if err != nil {
 		check.Detail = err.Error()
 		return check
 	}
 	need := uint64(minFreeDiskBytes)
-	if _, err := os.Stat(filepath.Join(config.Paths().Downloads, config.WindowsISO.Name)); err != nil {
+	if _, err := os.Stat(config.ISOPath()); err != nil {
 		need += isoBytes
 	}
 	if imageBuilt() {
@@ -196,8 +196,16 @@ func checkRAM() Check {
 	}
 	check.OK = total >= minRAMBytes
 	check.Detail = fmt.Sprintf("%.0f GB", float64(total)/(1<<30))
-	if free, err := config.HostFreePercent(); err == nil {
-		check.Detail += fmt.Sprintf(", %d%% free now", free)
+	reading := config.ReadHostMemory()
+	if reading.Pressure > 0 {
+		check.Detail += fmt.Sprintf(", memory pressure %s", config.PressureName(reading.Pressure))
+	}
+	if reading.SwapUsedMB >= 1024 {
+		check.Detail += fmt.Sprintf(", %.1f GB in swap", float64(reading.SwapUsedMB)/1024)
+	}
+	if reading.Pressure >= config.PressureWarn {
+		check.OK = false
+		check.Fix = "macOS is short on memory: close apps until Activity Monitor's memory pressure is green, or the guest pages to disk and setup or up times out"
 	}
 	if check.OK {
 		check.Fix = ""

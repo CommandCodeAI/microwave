@@ -103,4 +103,7 @@ type ImageMeta struct {
 	StateBytes int64  `json:"stateBytes"`
 	BuiltAt    string `json:"builtAt"`
 	Version    string `json:"version"`
+	// Node is the guest's Node.js version; empty for images built before
+	// Node was baked in (`setup --rebuild-warm` adds it).
+	Node string `json:"node,omitempty"`
 }

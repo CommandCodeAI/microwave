@@ -1,6 +1,6 @@
 // Package config holds paths, sizes, ports, pinned downloads and host
-// preflight checks. Everything large or secret lives under Home (default
-// ~/.cache/<name>), never in a repo.
+// preflight checks. Everything large or secret lives under Home, this
+// tool's folder in the one Windows root on this Mac (Root), never in a repo.
 package config
 
 import (
@@ -19,7 +19,7 @@ import (
 	"github.com/vipulgupta2048/microwave/internal/brand"
 )
 
-// Env reads <PREFIX><name>, e.g. Env("HOME") reads MICROWAVE_HOME.
+// Env reads <PREFIX><name>, e.g. Env("FORCE") reads MICROWAVE_FORCE.
 func Env(name string) string { return os.Getenv(brand.EnvPrefix + name) }
 
 // EnvName is the full variable name, for messages.
@@ -49,14 +49,23 @@ func envFloat(name string, fallback float64) float64 {
 	return value
 }
 
-// Home is the cache root.
-func Home() string {
-	if home := Env("HOME"); home != "" {
-		return home
+// RootEnv moves Root. It is shared with every other Windows tool on this
+// Mac, so it is not prefixed.
+const RootEnv = "WINDOWS_HOME"
+
+// Root is the one place on this Mac for everything Windows: each tool's VM
+// in its own folder, and one downloads folder (the ISO and every installer)
+// they all share. Nothing outside it is read or written.
+func Root() string {
+	if root := os.Getenv(RootEnv); root != "" {
+		return root
 	}
 	userHome, _ := os.UserHomeDir()
-	return filepath.Join(userHome, ".cache", brand.Name)
+	return filepath.Join(userHome, ".cache", "windows")
 }
+
+// Home is this tool's VM folder under Root.
+func Home() string { return filepath.Join(Root(), brand.Name) }
 
 // EnsureHome creates Home and makes it 0700. Everything secret lives under
 // it (keys, the VNC password, provisioning media with the guest's login
@@ -94,7 +103,7 @@ func Paths() PathSet {
 	logs := filepath.Join(home, "logs")
 	return PathSet{
 		Home:          home,
-		Downloads:     filepath.Join(home, "downloads"),
+		Downloads:     filepath.Join(Root(), "downloads"),
 		Image:         image,
 		Keys:          keys,
 		Run:           run,
@@ -220,6 +229,10 @@ var WindowsISO = Download{
 	Note:   "English (United States) row of the hash table on the download page",
 }
 
+// ISOPath is the Windows ISO in the shared downloads folder: one 8.5 GB
+// file for every tool, never a private copy.
+func ISOPath() string { return filepath.Join(Root(), "downloads", WindowsISO.Name) }
+
 // Downloads are fetched by setup and verified before use.
 var Downloads = []Download{
 	{
@@ -253,7 +266,27 @@ var Downloads = []Download{
 		SHA256: "0596d4e3f4df1d7c78eed39ac83576863a9fd663c90fac35f76ba7d2c8d79157",
 		Note:   "GitHub release asset digest",
 	},
+	{
+		// Node.js LTS for agents and test drivers, installed by the warm
+		// step: Windows (on the machine PATH) and WSL (/usr/local).
+		Name:   NodeMSI,
+		URL:    "https://nodejs.org/dist/v22.23.5/" + NodeMSI,
+		SHA256: "e01778455a929fa3b88ba102cca9527a9b39ca1c9fad1426c216e5e6d81b1a5a",
+		Note:   "nodejs.org SHASUMS256.txt",
+	},
+	{
+		Name:   NodeLinux,
+		URL:    "https://nodejs.org/dist/v22.23.5/" + NodeLinux,
+		SHA256: "2babb9eb5264860d540849f4b064a6fbdebcdc323657d9d382ce23d313fd5e09",
+		Note:   "nodejs.org SHASUMS256.txt",
+	},
 }
+
+// Node.js builds baked into the warm state (Windows MSI, WSL tarball).
+const (
+	NodeMSI   = "node-v22.23.5-arm64.msi"
+	NodeLinux = "node-v22.23.5-linux-arm64.tar.xz"
+)
 
 // Optional downloads are fetched on first use, never baked into the image.
 var VCRedist = Download{
@@ -286,18 +319,103 @@ func HostFreePercent() (int, error) {
 // ErrLowMemory is returned (wrapped) when the host lacks headroom.
 var ErrLowMemory = errors.New("host memory is low")
 
+// macOS memory pressure levels (kern.memorystatus_vm_pressure_level).
+const (
+	PressureNormal   = 1
+	PressureWarn     = 2
+	PressureCritical = 4
+)
+
+// HostPressure is macOS's own memory pressure level, the one Activity
+// Monitor graphs. The "free" percentage counts memory macOS could reclaim,
+// so it reads 30% on a Mac that is gigabytes deep in swap; pressure doesn't.
+func HostPressure() (int, error) {
+	out, err := exec.Command("sysctl", "-n", "kern.memorystatus_vm_pressure_level").Output()
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(strings.TrimSpace(string(out)))
+}
+
+// HostSwapUsedMB is how much swap is in use, for messages.
+func HostSwapUsedMB() (int, error) {
+	out, err := exec.Command("sysctl", "-n", "vm.swapusage").Output()
+	if err != nil {
+		return 0, err
+	}
+	return parseSwapUsedMB(string(out))
+}
+
+var swapUsed = regexp.MustCompile(`used = ([0-9.]+)M`)
+
+func parseSwapUsedMB(raw string) (int, error) {
+	match := swapUsed.FindStringSubmatch(raw)
+	if match == nil {
+		return 0, fmt.Errorf("unexpected vm.swapusage: %q", strings.TrimSpace(raw))
+	}
+	used, err := strconv.ParseFloat(match[1], 64)
+	if err != nil {
+		return 0, err
+	}
+	return int(used), nil
+}
+
+// PressureName is the level as Activity Monitor words it.
+func PressureName(level int) string {
+	switch {
+	case level >= PressureCritical:
+		return "critical"
+	case level >= PressureWarn:
+		return "warning"
+	default:
+		return "normal"
+	}
+}
+
+// HostMemory is a reading of the host's memory state; zero values mean
+// "could not read" and never block a start.
+type HostMemory struct {
+	FreePercent int
+	Pressure    int
+	SwapUsedMB  int
+}
+
+// ReadHostMemory reads the host's memory state, leaving unreadable parts zero.
+func ReadHostMemory() HostMemory {
+	var reading HostMemory
+	reading.FreePercent, _ = HostFreePercent()
+	reading.Pressure, _ = HostPressure()
+	reading.SwapUsedMB, _ = HostSwapUsedMB()
+	return reading
+}
+
 // AssertHostMemory refuses to start a guest when the host is short on RAM,
-// unless <PREFIX>FORCE=1.
+// unless <PREFIX>FORCE=1. A guest started under memory pressure pages to
+// disk: Windows then crawls and installs, restores and commands time out.
 func AssertHostMemory(memMB int) error {
 	if Env("FORCE") == "1" {
 		return nil
 	}
-	level, err := HostFreePercent()
-	if err != nil || level >= MinHostFreePercent() {
-		return nil
+	return checkHostMemory(ReadHostMemory(), memMB, MinHostFreePercent())
+}
+
+func checkHostMemory(reading HostMemory, memMB, minFree int) error {
+	if reading.Pressure >= PressureWarn {
+		return fmt.Errorf("%w: macOS reports memory pressure %s (%s in swap); a %d MB guest would page to disk and Windows would crawl or time out. Close apps and retry, or set %s=1 to start anyway",
+			ErrLowMemory, PressureName(reading.Pressure), swapText(reading.SwapUsedMB), memMB, EnvName("FORCE"))
 	}
-	return fmt.Errorf("%w (%d%% free, need %d%%) for a %d MB guest; close something or set %s=1",
-		ErrLowMemory, level, MinHostFreePercent(), memMB, EnvName("FORCE"))
+	if reading.FreePercent > 0 && reading.FreePercent < minFree {
+		return fmt.Errorf("%w (%d%% free, need %d%%) for a %d MB guest; close something or set %s=1",
+			ErrLowMemory, reading.FreePercent, minFree, memMB, EnvName("FORCE"))
+	}
+	return nil
+}
+
+func swapText(usedMB int) string {
+	if usedMB >= 1024 {
+		return fmt.Sprintf("%.1f GB", float64(usedMB)/1024)
+	}
+	return fmt.Sprintf("%d MB", usedMB)
 }
 
 // AssertPortFree fails clearly when the SSH forward port is taken.

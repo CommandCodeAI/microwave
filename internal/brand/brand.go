@@ -13,7 +13,7 @@ const (
 	Name = "microwave"
 	// Title is the display name.
 	Title = "Microwave"
-	// EnvPrefix prefixes every environment variable (MICROWAVE_HOME, ...).
+	// EnvPrefix prefixes every environment variable (MICROWAVE_FORCE, ...).
 	EnvPrefix = "MICROWAVE_"
 	// Tagline is the one-line pitch shown in help and the README.
 	Tagline = "Real Windows for your agents. Reheated in seconds, gone when they're done."

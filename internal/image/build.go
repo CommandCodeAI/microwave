@@ -316,7 +316,10 @@ func InstallBase(ctx context.Context, isoPath string, p Progress) (err error) {
 		return waitErr
 	}
 
-	verified, err := sshx.PowerShellOK(ctx, verifyScript, sshx.Opts{Timeout: time.Minute})
+	// The first pwsh start in a fresh guest compiles .NET and took more than
+	// 3 minutes on a busy Mac in Low Power Mode, which threw away a finished
+	// install; give it room.
+	verified, err := sshx.PowerShellOK(ctx, verifyScript, sshx.Opts{Timeout: 5 * time.Minute})
 	if err != nil {
 		return fmt.Errorf("verify base image: %w", err)
 	}
@@ -324,7 +327,20 @@ func InstallBase(ctx context.Context, isoPath string, p Progress) (err error) {
 	// Hand freed blocks back so the qcow2 stays small.
 	sshx.PowerShell(ctx, "Optimize-Volume -DriveLetter C -ReTrim | Out-Null", sshx.Opts{Timeout: 10 * time.Minute})
 	sshx.PowerShell(ctx, "Stop-Computer -Force", sshx.Opts{Timeout: 10 * time.Second})
-	if !machine.waitExit(ctx, config.Scaled(3*time.Minute)) {
+	// Windows finishes installing updates (the OpenSSH feature among them) on
+	// this first shutdown ("Don't turn off your PC"). On a loaded Mac that
+	// took more than 9 minutes, and killing it then threw away a finished
+	// install, so the wait is long and the build screen keeps updating.
+	shutdownCtx, stopShutdownFrames := context.WithCancel(ctx)
+	framesDone := make(chan struct{})
+	go func() {
+		defer close(framesDone)
+		streamFrames(shutdownCtx, "install", p)
+	}()
+	exited := machine.waitExit(ctx, config.Scaled(20*time.Minute))
+	stopShutdownFrames()
+	<-framesDone
+	if !exited {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -467,19 +483,28 @@ func BuildWarm(ctx context.Context, p Progress) (meta *vm.ImageMeta, err error) 
 	coldBootMs := time.Since(bootStart).Milliseconds()
 	p.emit(Event{Step: "warm", Detail: fmt.Sprintf("cold boot to SSH: %d ms", coldBootMs)})
 
-	// WSL before quiet.ps1: enabling a Windows feature needs the servicing
-	// stack that quiet.ps1 turns off (it hung with them disabled).
+	// Node before WSL: the reboot there puts Node on the PATH of sshd and
+	// the desktop. WSL before quiet.ps1: enabling a Windows feature needs
+	// the servicing stack that quiet.ps1 turns off (it hung with them
+	// disabled).
+	if err := installNode(ctx, p); err != nil {
+		return nil, err
+	}
 	if err := setupWSL(ctx, machine, p); err != nil {
 		return nil, err
 	}
 	if err := finishGuest(ctx, p); err != nil {
 		return nil, err
 	}
+	nodeVersion, err := guestNodeVersions(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if err := waitForIdleGuest(ctx, p); err != nil {
 		return nil, err
 	}
 	screendump(ctx, "warm-desktop")
-	return saveState(ctx, machine, coldBootMs, p)
+	return saveState(ctx, machine, coldBootMs, nodeVersion, p)
 }
 
 // resetWarmFiles drops the previous warm image and overlays a fresh disk
@@ -506,7 +531,7 @@ func resetWarmFiles(ctx context.Context) error {
 var wslMSIResult = regexp.MustCompile(`msi=(0|3010)\b`)
 
 // wslFiles are the downloads uploaded for the WSL step.
-var wslFiles = []string{wslRootfs, wslMSI}
+var wslFiles = []string{wslRootfs, wslMSI, config.NodeLinux}
 
 const (
 	wslRootfs = "ubuntu-noble-wsl-arm64.rootfs.tar.gz"
@@ -524,12 +549,12 @@ func setupWSL(ctx context.Context, machine *foregroundVM, p Progress) error {
 		return fmt.Errorf("enable wsl feature: %w", err)
 	}
 	p.emit(Event{Step: "wsl", Detail: "wsl feature: " + strings.TrimSpace(feature)})
-	if strings.Contains(strings.ToLower(feature), "restart=true") {
-		if err := rebootGuest(ctx, machine); err != nil {
-			return err
-		}
-		p.emit(Event{Step: "wsl", Detail: "rebooted for WSL"})
+	// Always reboot, even when the feature does not ask for it: Node went in
+	// just before, and sshd and the desktop see its PATH only after one.
+	if err := rebootGuest(ctx, machine); err != nil {
+		return err
 	}
+	p.emit(Event{Step: "wsl", Detail: "rebooted for WSL and Node"})
 	if _, err := sshx.PowerShellOK(ctx, `New-Item -ItemType Directory -Force -Path 'C:\box\wsl' | Out-Null`, sshx.Opts{}); err != nil {
 		return fmt.Errorf("create wsl dir: %w", err)
 	}
@@ -555,18 +580,71 @@ func setupWSL(ctx context.Context, machine *foregroundVM, p Progress) error {
 	imported, err := sshx.PowerShellOK(ctx, strings.Join([]string{
 		fmt.Sprintf(`wsl.exe --import %s C:\box\wsl\%s C:\box\wsl\%s --version 1 2>&1 | Out-String`, distro, distro, wslRootfs),
 		fmt.Sprintf(`wsl.exe --set-default %s 2>&1 | Out-Null`, distro),
-		fmt.Sprintf(`wsl.exe -d %s -u root -- bash -lc 'echo wsl-ok $(uname -m)' 2>&1 | Out-String`, distro),
+		fmt.Sprintf(`wsl.exe -d %s -u root -- tar -xJf /mnt/c/box/wsl/%s -C /usr/local --strip-components=1 --exclude=CHANGELOG.md --exclude=README.md --exclude=LICENSE 2>&1 | Out-String`, distro, config.NodeLinux),
+		fmt.Sprintf(`wsl.exe -d %s -u root -- bash -lc 'echo wsl-ok $(uname -m) node $(node --version)' 2>&1 | Out-String`, distro),
 		`Remove-Item -Force 'C:\box\wsl\*.tar.*', 'C:\box\wsl\*.msi'`,
 	}, "\n"), sshx.Opts{Timeout: 15 * time.Minute})
 	if err != nil {
 		return fmt.Errorf("import wsl distro: %w", err)
 	}
 	text := strings.ReplaceAll(imported, "\x00", "")
-	if !strings.Contains(text, "wsl-ok") {
+	if !strings.Contains(text, "wsl-ok") || !strings.Contains(text, " node v") {
 		return fmt.Errorf("WSL setup failed: %s", strings.TrimSpace(text))
 	}
 	p.emit(Event{Step: "wsl", Detail: "wsl ready: " + distro})
 	return nil
+}
+
+var nodeMSIResult = regexp.MustCompile(`msi=(0|3010)\b`)
+
+// installNode installs Node.js from the pinned MSI into Program Files, on
+// the machine PATH (the next reboot hands that PATH to sshd and the desktop).
+func installNode(ctx context.Context, p Progress) error {
+	if _, err := sshx.PowerShellOK(ctx, `New-Item -ItemType Directory -Force -Path 'C:\box\node' | Out-Null`, sshx.Opts{}); err != nil {
+		return fmt.Errorf("create node dir: %w", err)
+	}
+	p.emit(Event{Step: "node", Detail: "uploading " + config.NodeMSI})
+	if err := sshx.CopyTo(ctx, []string{filepath.Join(config.Paths().Downloads, config.NodeMSI)}, "C:/box/node/", 5*time.Minute); err != nil {
+		return fmt.Errorf("upload node: %w", err)
+	}
+	out, err := sshx.PowerShellOK(ctx,
+		fmt.Sprintf(`$p = Start-Process msiexec.exe -ArgumentList '/i','C:\box\node\%s','/qn','/norestart' -Wait -PassThru; Remove-Item -Recurse -Force 'C:\box\node'; 'msi=' + $p.ExitCode`, config.NodeMSI),
+		sshx.Opts{Timeout: 10 * time.Minute})
+	if err != nil {
+		return fmt.Errorf("install node: %w", err)
+	}
+	if !nodeMSIResult.MatchString(out) {
+		return fmt.Errorf("Node install failed: %s", strings.TrimSpace(out))
+	}
+	p.emit(Event{Step: "node", Detail: "node installed: " + strings.TrimSpace(out)})
+	return nil
+}
+
+// guestNodeVersions checks Node from a fresh SSH session (so the PATH is
+// the one every later session gets) on Windows and in WSL, and returns the
+// Windows version for image.json.
+func guestNodeVersions(ctx context.Context) (string, error) {
+	out, err := sshx.PowerShellOK(ctx,
+		fmt.Sprintf(`'win=' + (node --version); 'wsl=' + (wsl.exe -d %s -u root -- node --version)`, config.WSLDistro),
+		sshx.Opts{Timeout: 2 * time.Minute})
+	if err != nil {
+		return "", fmt.Errorf("check node: %w", err)
+	}
+	return parseNodeVersions(out)
+}
+
+var nodeVersionLine = regexp.MustCompile(`(?m)^(win|wsl)=(v\d+\.\d+\.\d+)\s*$`)
+
+// parseNodeVersions needs both versions and returns the Windows one.
+func parseNodeVersions(out string) (string, error) {
+	found := map[string]string{}
+	for _, match := range nodeVersionLine.FindAllStringSubmatch(strings.ReplaceAll(out, "\x00", ""), -1) {
+		found[match[1]] = match[2]
+	}
+	if found["win"] == "" || found["wsl"] == "" {
+		return "", fmt.Errorf("node is not on the guest PATH in Windows and WSL: %s", strings.TrimSpace(out))
+	}
+	return found["win"], nil
 }
 
 // rebootGuest restarts Windows and waits for SSH again.
@@ -613,7 +691,7 @@ func finishGuest(ctx context.Context, p Progress) error {
 	p.emit(Event{Step: "warm", Detail: "desktop agent running"})
 	// Warm the paths every run touches, so the snapshot has them cached.
 	sshx.PowerShell(ctx,
-		`& 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -Command 0; git --version | Out-Null; wsl.exe -e true | Out-Null`,
+		`& 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -Command 0; git --version | Out-Null; node --version | Out-Null; wsl.exe -e true | Out-Null`,
 		sshx.Opts{Timeout: 2 * time.Minute})
 	return nil
 }
@@ -654,7 +732,7 @@ func isCalm(sample string) bool {
 
 // saveState stops the guest, migrates its RAM to warm.state, quits QEMU and
 // writes image.json.
-func saveState(ctx context.Context, machine *foregroundVM, coldBootMs int64, p Progress) (*vm.ImageMeta, error) {
+func saveState(ctx context.Context, machine *foregroundVM, coldBootMs int64, node string, p Progress) (*vm.ImageMeta, error) {
 	paths := config.Paths()
 	vmConfig := config.VM()
 	client, err := qmp.Dial(ctx, paths.QMPSocket, 5*time.Second)
@@ -700,6 +778,7 @@ func saveState(ctx context.Context, machine *foregroundVM, coldBootMs int64, p P
 		StateBytes: state.Size(),
 		BuiltAt:    time.Now().UTC().Format(time.RFC3339),
 		Version:    brand.Version,
+		Node:       node,
 	}
 	data, err := json.MarshalIndent(meta, "", "  ")
 	if err != nil {

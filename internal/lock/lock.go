@@ -364,6 +364,9 @@ func register(me Holder, keep bool) (*Holder, error) {
 // run holds it. While held it also keeps the Mac awake (`caffeinate`).
 // Holder files are not removed on a crash: List prunes dead pids.
 func Acquire(ctx context.Context, o AcquireOpts) (Release, error) {
+	if Inherited(o.Mode) {
+		return func(func() error) error { return nil }, nil
+	}
 	me := Holder{PID: os.Getpid(), Seq: holderSeq.Add(1), Purpose: o.Purpose, Mode: o.Mode, At: time.Now().UnixMilli()}
 	deadline := time.Now().Add(o.Wait)
 	announced := 0
@@ -419,4 +422,41 @@ func newRelease(me Holder) Release {
 		})
 		return result
 	}
+}
+
+// LeaseEnv names a lease ("<pid>-<seq>") a parent process holds for its
+// children, e.g. a test driver that holds the VM for a whole run and calls
+// this CLI many times inside it. A child's own lease is then covered by the
+// parent's: a desktop run's own `term` calls must not wait for itself.
+var LeaseEnv = config.EnvName("LEASE")
+
+// ID is the lease's name for LeaseEnv: its holder file without ".json".
+func (h Holder) ID() string { return fmt.Sprintf("%d-%d", h.PID, h.Seq) }
+
+// covers reports whether a lease of mode held may stand in for one of mode
+// want: admin covers everything, desktop covers desktop and text.
+func covers(held, want Mode) bool {
+	switch held {
+	case ModeAdmin:
+		return true
+	case ModeDesktop:
+		return want == ModeDesktop || want == ModeText
+	}
+	return held == want
+}
+
+// Inherited reports whether LeaseEnv names a live, active lease that covers
+// mode m. A dead or unknown lease covers nothing, so a stale variable falls
+// back to a normal lease instead of skipping the check.
+func Inherited(m Mode) bool {
+	id := os.Getenv(LeaseEnv)
+	if id == "" {
+		return false
+	}
+	pid, ok := pidOfHolderFile(id + ".json")
+	if !ok || !pidAlive(pid) {
+		return false
+	}
+	holder, readable := readHolder(filepath.Join(config.Paths().Holders, id+".json"))
+	return readable && !holder.Waiting && holder.ID() == id && covers(holder.Mode, m)
 }

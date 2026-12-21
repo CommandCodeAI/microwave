@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -198,7 +199,7 @@ func TestCloneOrCopyAndSeed(t *testing.T) {
 }
 
 func TestStageFilePermissionsArePrivate(t *testing.T) {
-	t.Setenv("MICROWAVE_HOME", t.TempDir())
+	t.Setenv("WINDOWS_HOME", t.TempDir())
 	staging := filepath.Join(t.TempDir(), "prov-staging")
 	plans := []stagedFile{
 		{"autounattend.xml", fromRendered, "autounattend.xml"},
@@ -264,5 +265,49 @@ func TestRecordedHashLetsARerunAcceptTheSameISO(t *testing.T) {
 	}
 	if exists(path + hashSuffix) {
 		t.Fatal("a mismatch must remove the sidecar with the file")
+	}
+}
+
+func TestISOPathIsShared(t *testing.T) {
+	t.Setenv("WINDOWS_HOME", "/tmp/win")
+	if got := config.ISOPath(); got != "/tmp/win/downloads/"+config.WindowsISO.Name {
+		t.Errorf("ISOPath() = %q", got)
+	}
+	if got := config.Paths().Downloads; got != "/tmp/win/downloads" {
+		t.Errorf("Downloads = %q, want the shared folder", got)
+	}
+	if got := config.Home(); got != "/tmp/win/microwave" {
+		t.Errorf("Home() = %q", got)
+	}
+	t.Setenv("WINDOWS_HOME", "")
+	if got := config.ISOPath(); !strings.HasSuffix(got, "/.cache/windows/downloads/"+config.WindowsISO.Name) {
+		t.Errorf("default ISOPath() = %q", got)
+	}
+}
+
+func TestParseNodeVersions(t *testing.T) {
+	got, err := parseNodeVersions("win=v22.23.5\r\nwsl=v22.23.5\n")
+	if err != nil || got != "v22.23.5" {
+		t.Fatalf("parseNodeVersions = %q, %v", got, err)
+	}
+	for _, out := range []string{"win=v22.23.5\nwsl=\n", "win=\nwsl=v22.23.5", "'node' is not recognized"} {
+		if _, err := parseNodeVersions(out); err == nil {
+			t.Errorf("%q: Node missing on one side must fail the build", out)
+		}
+	}
+}
+
+func TestNodeIsAPinnedDownload(t *testing.T) {
+	names := map[string]bool{}
+	for _, d := range config.Downloads {
+		names[d.Name] = len(d.SHA256) == 64
+	}
+	for _, want := range []string{config.NodeMSI, config.NodeLinux} {
+		if !names[want] {
+			t.Errorf("%s must be a pinned download (it is uploaded by the warm step)", want)
+		}
+	}
+	if !slices.Contains(wslFiles, config.NodeLinux) {
+		t.Error("the WSL step must upload the Linux Node build")
 	}
 }
