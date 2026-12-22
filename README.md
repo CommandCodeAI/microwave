@@ -13,10 +13,10 @@ A real Windows 11 machine on your Mac, ready in about 2 seconds, because it does
 
 <table>
 <tr>
-<td align="center" valign="top" width="25%"><h3>1.7 s</h3>to Windows 11</td>
-<td align="center" valign="top" width="25%"><h3>5 shells</h3>cmd to WSL</td>
-<td align="center" valign="top" width="25%"><h3>8 agents</h3>in 2.75 s</td>
-<td align="center" valign="top" width="25%"><h3>0.14 s</h3>to throw away</td>
+<td align="center" valign="top" width="200"><h3>1.7 s</h3>to&nbsp;a&nbsp;live&nbsp;Windows&nbsp;11</td>
+<td align="center" valign="top" width="200"><h3>5 shells</h3>cmd&nbsp;to&nbsp;WSL</td>
+<td align="center" valign="top" width="200"><h3>8 agents</h3>one&nbsp;VM,&nbsp;2.75&nbsp;s</td>
+<td align="center" valign="top" width="200"><h3>0.14 s</h3>to&nbsp;throw&nbsp;it&nbsp;away</td>
 </tr>
 </table>
 
@@ -26,11 +26,11 @@ A real Windows 11 machine on your Mac, ready in about 2 seconds, because it does
 
 ```console
 $ microwave up
-  ✓ prepare              166ms   throwaway overlay
-  ✓ restore              1.8s    warm state loaded
-  ✓ ssh                  479ms   ssh ready, shared connection
-  ✓ clock                272ms   synced
-⊞ Windows ready in 2.7s
+  ✓ prepare              122ms   throwaway overlay
+  ✓ restore              1.3s    warm state loaded
+  ✓ ssh                  334ms   ssh ready, shared connection
+  ✓ clock                278ms   synced
+⊞ Windows ready in 2.0s
   ssh  127.0.0.1:42122  user agent
   mcp  microwave mcp
 
@@ -65,15 +65,23 @@ microwave doctor
 microwave setup
 ```
 
-`setup` checks your Mac, then fetches a fresh Windows 11 ARM64 (English, United States) ISO link from Microsoft's own download service. The ISO is verified against the pinned sha256 or the one Microsoft publishes on [its download page](https://www.microsoft.com/software-download/windows11arm64). If the lookup fails, `setup` says why and asks for a link from that page; you can also pass `--iso-url` or `--iso-file` yourself. Everything Windows on this Mac lives in one place, `~/.cache/windows/` (`$WINDOWS_HOME` moves it): the VM in `microwave/`, and the ISO and every installer in `downloads/`, shared with any other Windows tool. Nothing outside it is read or written, and `--iso-file` is APFS-cloned in. `setup` then verifies and downloads everything else and builds the image unattended, in about 30 minutes with live progress. It only runs once.
+`setup` runs once. It downloads Windows 11 from Microsoft and builds the image unattended, with live progress: 30 to 35 minutes plus the 8.5 GB download.
+
+<details>
+<summary><b>What setup does, and where files go</b></summary>
+
+- **Windows ISO:** `setup` fetches a fresh Windows 11 ARM64 (English, United States) link from Microsoft's own download service and verifies the ISO against the pinned sha256 or the one Microsoft publishes on [its download page](https://www.microsoft.com/software-download/windows11arm64). If the lookup fails, it says why and asks for a link from that page. You can also pass `--iso-url` or `--iso-file` yourself; `--iso-file` is APFS-cloned in.
+- **One folder:** everything Windows on this Mac lives in `~/.cache/windows/` (`$WINDOWS_HOME` moves it): the VM in `microwave/`, and the ISO and every installer in `downloads/`, shared with any other Windows tool. Nothing outside it is read or written.
+
+</details>
 
 ## What your agent gets
 
 <table>
 <tr>
-<td align="center" valign="top" width="33%"><b>Every Windows shell</b><br>cmd, PowerShell, pwsh, Git Bash and WSL, each one call away, with the guest's real exit code. Node 22 is in the image, on Windows and in WSL.<br><code>microwave exec --shell wsl</code></td>
-<td align="center" valign="top" width="33%"><b>A real desktop</b><br>Open Windows Terminal, type into it, press keys, read the clipboard, take screenshots.<br><code>microwave term open</code></td>
-<td align="center" valign="top" width="33%"><b>A clean slate, every time</b><br>Every <code>up</code> is a fresh copy of the same machine. <code>down</code> deletes it in about 0.14 s.<br><code>microwave down</code></td>
+<td align="center" valign="top" width="33%"><h3>Every Windows shell</h3>cmd, PowerShell, pwsh, Git Bash and WSL, each one call away, with the guest's real exit code. Node 22 is in the image, on Windows and in WSL.<br><br><code>microwave exec --shell wsl</code></td>
+<td align="center" valign="top" width="33%"><h3>A real desktop</h3>Open Windows Terminal, type, click, read the clipboard, take screenshots, or find a button by its name.<br><br><code>microwave term open</code></td>
+<td align="center" valign="top" width="33%"><h3>A clean slate, every time</h3>Every <code>up</code> is a fresh copy of the same machine. <code>down</code> deletes it in about 0.14 s.<br><br><code>microwave down</code></td>
 </tr>
 </table>
 
@@ -88,6 +96,16 @@ microwave setup
 | `microwave cp ./app.zip win:C:/box/work/` | Copy from the Mac into Windows |
 | `microwave cp -r win:C:/box/work/out ./out` | Copy from Windows back to the Mac |
 | `microwave up --share ./project` | Opt-in shared folder, appears as `Z:` in Windows (`--share-ro` for read-only) |
+| `microwave shell --shell gitbash` | An interactive shell |
+| `microwave lease --mode desktop --purpose 'ui test'` | Hold the VM for a whole job, until stdin closes |
+| `microwave vnc` | Watch the desktop in Screen Sharing |
+| `microwave agents` · `agents add` · `agents remove` | Connect microwave to the coding agents on this Mac |
+
+<details>
+<summary><b>Drive the desktop</b>: terminal windows, mouse, clipboard, screenshots, reading the screen</summary>
+
+| Command | What it does |
+| --- | --- |
 | `microwave term open --host wt --shell powershell -- 'Get-Date'` | Open a real Windows Terminal window |
 | `microwave term type 'echo hi'` · `term key enter` | Type into it, press keys |
 | `microwave term click 400 300` · `term move` · `term scroll` · `term drag` | The mouse, in pixels of the 800x600 screenshot; `--button right`, `--double` |
@@ -96,10 +114,8 @@ microwave setup
 | `microwave term ui click Settings` · `ui wait 'Save as'` | Click by name, or wait for something to appear (`--gone`: disappear) |
 | `microwave term ui ocr` · `ui click --ocr Yes` | Read or click on-screen text with Windows' own OCR |
 | `microwave term shot -o term.png` · `screenshot -o screen.png` | Screenshot the terminal, or the whole screen |
-| `microwave shell --shell gitbash` | An interactive shell |
-| `microwave lease --mode desktop --purpose 'ui test'` | Hold the VM for a whole job, until stdin closes |
-| `microwave vnc` | Watch the desktop in Screen Sharing |
-| `microwave agents` · `agents add` · `agents remove` | Connect microwave to the coding agents on this Mac |
+
+</details>
 
 `exec` streams output and exits with the guest command's exit code. Every command takes `--json` and then prints exactly one JSON object on stdout.
 
@@ -116,6 +132,11 @@ that changes while microwave edits it is left alone (run the command again), so
 quit an agent that rewrites its own config while running, such as Claude Code,
 before `agents add`.
 
+Works with Claude Code, Codex, Cursor, VS Code Copilot, Gemini CLI, Antigravity, Zed, Kiro, Command Code and Devin CLI.
+
+<details>
+<summary><b>Which files it edits for each agent</b></summary>
+
 | Agent | MCP config | Skill folder |
 | --- | --- | --- |
 | Claude Code (`claude`) | `~/.claude.json` | `~/.claude/skills` |
@@ -128,6 +149,8 @@ before `agents add`.
 | Kiro (`kiro`) | `~/.kiro/settings/mcp.json` | `~/.kiro/skills` |
 | Command Code (`commandcode`) | `~/.commandcode/mcp.json` | `~/.commandcode/skills` |
 | Devin CLI (`devin`) | `~/.config/devin/mcp_config.json` | `~/.config/devin/skills` |
+
+</details>
 
 **MCP, by hand.** Any other agent: add a stdio server named `microwave` that
 runs `microwave mcp`, e.g. `{ "mcpServers": { "microwave": { "command": "/path/to/microwave", "args": ["mcp"] } } }`.
