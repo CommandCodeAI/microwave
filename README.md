@@ -11,12 +11,14 @@ A real Windows 11 machine on your Mac, ready in about 2 seconds, because it does
 
 **[▶ Watch the launch video](https://cdn.jsdelivr.net/gh/CommandCodeAI/microwave@main/docs/media/launch.mp4)** (46 s) · [Install](#install) · [For agents](#for-agents) · [How fast](#how-fast) · [Questions](#questions)
 
-<table>
+<table align="center">
 <tr>
-<td align="center" valign="top" width="200"><h3>1.7 s</h3>to&nbsp;a&nbsp;live&nbsp;Windows&nbsp;11</td>
-<td align="center" valign="top" width="200"><h3>5 shells</h3>cmd&nbsp;to&nbsp;WSL</td>
-<td align="center" valign="top" width="200"><h3>8 agents</h3>one&nbsp;VM,&nbsp;2.75&nbsp;s</td>
-<td align="center" valign="top" width="200"><h3>0.14 s</h3>to&nbsp;throw&nbsp;it&nbsp;away</td>
+<td align="center" valign="top" width="300"><h3>1.7 s</h3>to a live Windows 11</td>
+<td align="center" valign="top" width="300"><h3>5 shells</h3>cmd to WSL</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="300"><h3>8 agents</h3>one VM, 2.75 s</td>
+<td align="center" valign="top" width="300"><h3>0.14 s</h3>to throw it away</td>
 </tr>
 </table>
 
