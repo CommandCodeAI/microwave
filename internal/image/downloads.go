@@ -162,11 +162,12 @@ type fetchPolicy struct {
 	maxStalls  int // attempts in a row that may add nothing
 }
 
-// 100 KB/s is 24 h for the 8.5 GB ISO, so staying under it for 30 s is more
-// likely a bad connection than a bad line, and a new one is worth trying.
+// Seen from Microsoft and GitHub: connections stuck at 2 and 150 KB/s while a
+// new one to the same file did 8 MB/s or more. Trying again costs a slow line
+// little, because the bytes are kept and the limit comes down.
 var defaultFetchPolicy = fetchPolicy{
 	proto:      "=https",
-	minSpeed:   100 << 10,
+	minSpeed:   500 << 10,
 	speedTime:  30 * time.Second,
 	retryDelay: 3 * time.Second,
 	maxStalls:  8,
@@ -229,7 +230,7 @@ func fetchWith(ctx context.Context, url, target, name string, p Progress, policy
 			if float64(gained)/time.Since(started).Seconds() >= float64(policy.minSpeed) {
 				slowDrops = 0
 			}
-			limit = max(policy.minSpeed>>min(max(slowDrops-1, 0), 7), 1)
+			limit = max(policy.minSpeed>>min(max(slowDrops-1, 0), 9), 1)
 		}
 		p.emit(Event{Step: "download", Detail: name + ": " + reason + ", reconnecting", Done: fileSize(part)})
 		if err := sleep(ctx, policy.retryDelay); err != nil {
