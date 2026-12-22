@@ -1,12 +1,28 @@
 <div align="center">
 
-# microwave
+<a href="https://cdn.jsdelivr.net/gh/CommandCodeAI/microwave@main/docs/media/launch.mp4"><img src="docs/media/poster.webp" width="100%" alt="microwave: real Windows for your agents. Reheated in seconds, gone when they're done. npm install -g microwave-cli"></a>
 
-**Real Windows for your agents. Reheated in seconds, gone when they're done.**
+[![npm](https://img.shields.io/npm/v/microwave-cli?style=flat-square&color=4CC2FF&labelColor=111111)](https://www.npmjs.com/package/microwave-cli)
+[![Apple Silicon, macOS 15+](https://img.shields.io/badge/Apple_Silicon-macOS_15%2B-4CC2FF?style=flat-square&labelColor=111111)](#install)
+[![MCP server included](https://img.shields.io/badge/MCP-included-4CC2FF?style=flat-square&labelColor=111111)](#for-agents)
+[![MIT license](https://img.shields.io/badge/license-MIT-4CC2FF?style=flat-square&labelColor=111111)](LICENSE)
 
-A real Windows 11 machine on your Apple Silicon Mac that is ready in about 2 seconds, because it doesn't boot: it *reheats*. Your agent runs commands in five shells, drives a real Windows Terminal, and throws the whole machine away when it's done. Local, free, and it works offline.
+A real Windows 11 machine on your Mac, ready in about 2 seconds, because it doesn't boot: it *reheats*. Your agent runs commands in five shells, drives a real desktop, and throws the whole machine away when it's done. Local, free, and it works offline.
+
+**[▶ Watch the launch video](https://cdn.jsdelivr.net/gh/CommandCodeAI/microwave@main/docs/media/launch.mp4)** (46 s) · [Install](#install) · [For agents](#for-agents) · [How fast](#how-fast) · [Questions](#questions)
+
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><h3>1.7 s</h3>to Windows 11</td>
+<td align="center" valign="top" width="25%"><h3>5 shells</h3>cmd to WSL</td>
+<td align="center" valign="top" width="25%"><h3>8 agents</h3>in 2.75 s</td>
+<td align="center" valign="top" width="25%"><h3>0.14 s</h3>to throw away</td>
+</tr>
+</table>
 
 </div>
+
+<img src="docs/media/up.webp" width="100%" alt="Running microwave up: Windows 11 comes out of a pixel microwave in 2 seconds, then an agent opens a terminal, types, reads the clipboard and clicks the Start menu">
 
 ```console
 $ microwave up
@@ -24,6 +40,12 @@ $ microwave exec --shell gitbash -- 'uname -s; echo "it works"'
 MINGW64_NT-10.0-26300-ARM64
 it works
 ```
+
+## Catch the bugs your Mac can't show you
+
+<img src="docs/media/bug.webp" width="100%" alt="An app saves the photo Trip 10:30.png on a Mac. On Windows it says saved, but the file is empty. An agent finds the colon in the name, swaps it for a dash, and the photo saves">
+
+An app saves a photo as `Trip 10:30.png`. On your Mac it works. On Windows the save reports success and exits 0, but what's on disk is an empty file named `Trip 10`, because Windows doesn't allow `:` in file names. No error, no crash. An agent with a real Windows machine finds it, fixes it and checks the fix. (The animation is illustrated; we ran the bug and the fix on the VM.)
 
 ## Install
 
