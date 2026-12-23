@@ -24,6 +24,11 @@ import (
 // Binary is the QEMU system emulator for Apple Silicon hosts.
 const Binary = "qemu-system-aarch64"
 
+// Machine is pinned, not the "virt" alias: the alias follows the installed
+// QEMU, and a warm state saved on one machine version cannot be restored on
+// another, so upgrading QEMU would break every image.
+const Machine = "virt-11.1"
+
 // Mode selects what the VM is for.
 type Mode string
 
@@ -80,7 +85,7 @@ func Args(o Options) ([]string, error) {
 	vm := config.VM()
 	args := []string{
 		"-name", brand.Name,
-		"-machine", "virt,highmem=on,gic-version=3",
+		"-machine", Machine + ",highmem=on,gic-version=3",
 		"-accel", "hvf",
 		"-cpu", "host",
 		"-smp", strconv.Itoa(vm.CPUs),

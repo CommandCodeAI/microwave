@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/CommandCodeAI/microwave/internal/brand"
 	"github.com/CommandCodeAI/microwave/internal/config"
 	"github.com/CommandCodeAI/microwave/internal/qemu"
 )
@@ -90,7 +91,7 @@ func checkArch() Check {
 }
 
 func checkQEMU() Check {
-	check := Check{Name: "QEMU >= 11.1", Fix: "brew install qemu (or brew upgrade qemu)"}
+	check := Check{Name: checkNameQEMU, Fix: brand.Name + " setup   (it installs QEMU with Homebrew)"}
 	out, err := exec.Command(qemu.Binary, "--version").Output()
 	if err != nil {
 		check.Detail = qemu.Binary + " not found"
@@ -131,7 +132,7 @@ func checkHVF() Check {
 }
 
 func checkFirmware() Check {
-	check := Check{Name: "UEFI firmware", OK: true, Fix: "brew reinstall qemu"}
+	check := Check{Name: checkNameFirmware, OK: true, Fix: "brew reinstall qemu"}
 	for _, path := range []string{config.FirmwareCode(), config.FirmwareVarsTemplate()} {
 		if _, err := os.Stat(path); err != nil {
 			check.OK = false
