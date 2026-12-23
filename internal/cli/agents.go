@@ -38,7 +38,7 @@ func (a *app) agentsAddCmd() *cobra.Command {
 			"explicitly). Agents: " + strings.Join(agents.IDs(), ", ") + ".\n\n" +
 			"Existing entries in each config are kept, a .bak copy is made before the first\n" +
 			"change, and a config that cannot be read is left untouched with an error.",
-		Example: "  " + brand.Name + " agents add --dry-run\n  " + brand.Name + " agents add claude codex",
+		Example: "  " + brand.Name + " agents add --dry-run\n  " + brand.Name + " agents add commandcode codex",
 		RunE: a.run(quickDeadline, func(_ context.Context, _ *cobra.Command, args []string) error {
 			return a.changeAgents(args, all, dry, false)
 		}),

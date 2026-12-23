@@ -120,6 +120,20 @@ func typed(command string) []pair {
 func All() []Agent {
 	return []Agent{
 		{
+			ID: "commandcode", Name: "Command Code",
+			// https://commandcode.ai/docs/mcp/manage (user scope: ~/.commandcode/mcp.json;
+			//   stdio shape confirmed by running `cmd mcp add --scope user` in a scratch HOME)
+			// https://commandcode.ai/docs/skills (~/.commandcode/skills)
+			Docs:  "https://commandcode.ai/docs/mcp/manage",
+			Marks: []string{".commandcode"}, Bins: []string{"commandcode", "cmd"},
+			format: jsonc, key: "mcpServers",
+			entry: func(command string) []pair {
+				return append([]pair{{"transport", "stdio"}, {"enabled", true}}, stdio(command)...)
+			},
+			config: func(e Env) string { return e.path(".commandcode", "mcp.json") },
+			skills: func(e Env) string { return e.path(".commandcode", "skills") },
+		},
+		{
 			ID: "claude", Name: "Claude Code",
 			// https://code.claude.com/docs/en/mcp (user scope lives in ~/.claude.json)
 			// https://code.claude.com/docs/en/skills (~/.claude/skills/<name>/SKILL.md)
@@ -206,20 +220,6 @@ func All() []Agent {
 			format: jsonc, key: "mcpServers", entry: stdio,
 			config: func(e Env) string { return e.path(".kiro", "settings", "mcp.json") },
 			skills: func(e Env) string { return e.path(".kiro", "skills") },
-		},
-		{
-			ID: "commandcode", Name: "Command Code",
-			// https://commandcode.ai/docs/mcp/manage (user scope: ~/.commandcode/mcp.json;
-			//   stdio shape confirmed by running `cmd mcp add --scope user` in a scratch HOME)
-			// https://commandcode.ai/docs/skills (~/.commandcode/skills)
-			Docs:  "https://commandcode.ai/docs/mcp/manage",
-			Marks: []string{".commandcode"}, Bins: []string{"commandcode", "cmd"},
-			format: jsonc, key: "mcpServers",
-			entry: func(command string) []pair {
-				return append([]pair{{"transport", "stdio"}, {"enabled", true}}, stdio(command)...)
-			},
-			config: func(e Env) string { return e.path(".commandcode", "mcp.json") },
-			skills: func(e Env) string { return e.path(".commandcode", "skills") },
 		},
 		{
 			ID: "devin", Name: "Devin CLI",
