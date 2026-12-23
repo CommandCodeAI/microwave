@@ -37,7 +37,7 @@ Daytona is the one hosted option here. It runs Windows in its cloud, starts a ne
 
 ## Sources
 
-- **microwave**: the [README](../README.md#performance) has the measurements.
+- **microwave**: the [README](../README.md#why-microwave) has the measurements.
 - **agentpc**: [README](https://github.com/pawanpaudel93/agentpc)
 - **VMPal**: [features](https://vmpal.com), [pricing](https://vmpal.com/pricing), [commands](https://vmpal.com/docs/command-line/commands)
 - **Parallels Desktop**: [features](https://www.parallels.com/products/desktop/), [editions](https://www.parallels.com/products/desktop/buy/), [MCP guide](https://www.parallels.com/blogs/parallels-desktop-virtual-machine-mcp/), [MCP server](https://github.com/Parallels/pdfm-mcp)
