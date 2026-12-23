@@ -4,11 +4,10 @@ Real Windows for your agents. Reheated in seconds, gone when they're done.
 
 A real Windows 11 machine on your Apple Silicon Mac, ready in about 2 seconds.
 This package is the prebuilt `microwave` binary for macOS on Apple Silicon.
-QEMU 11.1+ comes from `brew install qemu`.
+`microwave setup` offers to install QEMU, which runs the VM, with Homebrew.
 
 ```bash
 npm install -g microwave-cli
-microwave doctor
 microwave setup
 ```
 

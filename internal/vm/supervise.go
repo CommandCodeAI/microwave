@@ -18,6 +18,7 @@ import (
 	"github.com/CommandCodeAI/microwave/internal/qemu"
 	"github.com/CommandCodeAI/microwave/internal/qmp"
 	"github.com/CommandCodeAI/microwave/internal/share"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
 )
 
 const (
@@ -38,8 +39,10 @@ type supervisorPlan struct {
 
 // verdict is what the watchdog does on a tick.
 type verdict struct {
-	Stop   bool
-	Touch  bool
+	Stop  bool
+	Touch bool
+	// Idle is set when the stop is for idleness, not age.
+	Idle   bool
 	Reason string
 }
 
@@ -55,7 +58,7 @@ func judge(now, startedAt, lastActivity time.Time, idleLimit time.Duration, acti
 		return verdict{Touch: true}
 	}
 	if idleLimit > 0 && now.Sub(lastActivity) > idleLimit {
-		return verdict{Stop: true, Reason: fmt.Sprintf("idle for %s", idleLimit)}
+		return verdict{Stop: true, Idle: true, Reason: fmt.Sprintf("idle for %s", idleLimit)}
 	}
 	return verdict{}
 }
@@ -258,10 +261,23 @@ func (s *supervisor) watchdog() {
 			return
 		case <-ticker.C:
 		}
-		active := hasOpenSSHConnection(s.cmd.Process.Pid, cfg.SSHPort) || hasActiveLease(lock.List())
-		v := judge(time.Now(), s.startedAt, lastActivity(s.startedAt), idleLimit, active)
+		check := func() verdict {
+			active := hasOpenSSHConnection(s.cmd.Process.Pid, cfg.SSHPort) || hasActiveLease(lock.List())
+			return judge(time.Now(), s.startedAt, lastActivity(s.startedAt), idleLimit, active)
+		}
+		v := check()
+		if v.Idle {
+			// No calls for a while, but an installer or a build started
+			// earlier may still be running. The check takes a while, so
+			// look again after it: a new call may have come in.
+			if guestWorking() {
+				v = verdict{Touch: true}
+			} else {
+				v = check()
+			}
+		}
 		if v.Touch {
-			_ = os.WriteFile(config.Paths().ActivityFile, []byte(strconv.FormatInt(time.Now().UnixMilli(), 10)), 0o600)
+			sshx.TouchActivity()
 		}
 		if v.Stop {
 			s.stop(v.Reason)

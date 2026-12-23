@@ -206,6 +206,9 @@ func (a *app) shellCmd() *cobra.Command {
 		}
 		var code int
 		err := ops.WithVM(ctx, a.lease("shell", lock.ModeText), func(ctx context.Context) error {
+			if shellName == "wsl" {
+				shell.HoldWSL(ctx)
+			}
 			var runErr error
 			code, runErr = sshx.Interactive(ctx, interactiveCommand(shellName))
 			return runErr

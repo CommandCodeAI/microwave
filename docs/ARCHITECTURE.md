@@ -15,7 +15,8 @@ those comments are the hard-won part.
   image files are chmod 444 afterwards.
 - `up` restores the warm state onto a throwaway `run/overlay.qcow2` and
   returns once SSH works (~2-3 s). The VM stays up until `down`, the idle
-  watchdog (`IDLE_MINUTES`, default 10, no SSH session and no activity), or
+  watchdog (`IDLE_MINUTES`, default 10, no SSH session, no calls, and no
+  installer or build of the user still using CPU or disk), or
   the 4 h lifetime cap. Every `up` starts clean: nothing persists.
 - `exec`, `cp`, `screenshot`, `term ...` auto-start the VM when it is not
   running (and print a dim hint that it stays up until idle or `down`).

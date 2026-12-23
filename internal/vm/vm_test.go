@@ -25,7 +25,7 @@ func TestJudge(t *testing.T) {
 		want      verdict
 	}{
 		{"fresh", start.Add(time.Minute), start, idle, false, verdict{}},
-		{"idle past limit", start.Add(11 * time.Minute), start, idle, false, verdict{Stop: true, Reason: "idle for 10m0s"}},
+		{"idle past limit", start.Add(11 * time.Minute), start, idle, false, verdict{Stop: true, Idle: true, Reason: "idle for 10m0s"}},
 		{"recent activity", start.Add(11 * time.Minute), start.Add(5 * time.Minute), idle, false, verdict{}},
 		{"ssh session is activity", start.Add(30 * time.Minute), start, idle, true, verdict{Touch: true}},
 		{"lifetime cap beats activity", start.Add(4*time.Hour + time.Second), start, idle, true, verdict{Stop: true, Reason: "lifetime cap"}},

@@ -62,6 +62,9 @@ func Exec(ctx context.Context, shellName, command string, o ExecOpts) (exitCode 
 	if err != nil {
 		return 0, err
 	}
+	if shellName == "wsl" {
+		launch = "(" + wslHoldLine() + ") && " + launch
+	}
 	guestFile := execDir + `\` + id + "." + ext
 	payload := []byte(body)
 	if len(payload) > inlineLimit {
