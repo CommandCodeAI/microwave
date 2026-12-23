@@ -13,3 +13,4 @@ launch/**/*.wav
 launch/**/*.mp4
 launch/**/*.png
 launch/**/*.jpg
+!docs/media/*.mp4
