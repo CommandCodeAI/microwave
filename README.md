@@ -51,7 +51,7 @@ microwave agents add
 
 This adds microwave's MCP server to the coding agents it finds on your Mac, and installs a skill that teaches them when to use it. Add `--dry-run` to see the changes first, or run `microwave agents remove` to undo them.
 
-It supports Antigravity, Claude Code, Codex, Command Code, Cursor, Devin CLI, Gemini CLI, Kiro, VS Code Copilot, and Zed. [Agents and MCP](docs/agents.md) lists the files it edits, the 22 MCP tools, and the configuration for any other agent.
+It supports Command Code, Antigravity, Claude Code, Codex, Cursor, Devin CLI, Gemini CLI, Kiro, VS Code Copilot, and Zed. [Agents and MCP](docs/agents.md) lists the files it edits, the 22 MCP tools, and the configuration for any other agent.
 
 ## Find bugs that only happen on Windows
 

@@ -8,6 +8,7 @@ It keeps your existing configuration and saves a `.bak` copy before the first ed
 
 | Agent | MCP configuration | Skill folder |
 | --- | --- | --- |
+| Command Code (`commandcode`) | `~/.commandcode/mcp.json` | `~/.commandcode/skills` |
 | Claude Code (`claude`) | `~/.claude.json` | `~/.claude/skills` |
 | Codex (`codex`) | `~/.codex/config.toml` | `~/.agents/skills` |
 | Cursor (`cursor`) | `~/.cursor/mcp.json` | `~/.cursor/skills` |
@@ -16,7 +17,6 @@ It keeps your existing configuration and saves a `.bak` copy before the first ed
 | Antigravity (`antigravity`) | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills` |
 | Zed (`zed`) | `~/.config/zed/settings.json` | `~/.agents/skills` |
 | Kiro (`kiro`) | `~/.kiro/settings/mcp.json` | `~/.kiro/skills` |
-| Command Code (`commandcode`) | `~/.commandcode/mcp.json` | `~/.commandcode/skills` |
 | Devin CLI (`devin`) | `~/.config/devin/mcp_config.json` | `~/.config/devin/skills` |
 
 ## Connect another agent
