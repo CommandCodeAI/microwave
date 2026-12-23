@@ -33,7 +33,7 @@ You need an Apple Silicon Mac on macOS 15+ and QEMU 11.1 or newer (`brew install
 npm install -g microwave-cli
 ```
 
-Or with [Go](https://go.dev/dl/): `go install github.com/CommandCodeAI/microwave/cmd/microwave@latest`.
+Or with [Go](https://go.dev/dl/): `go install github.com/vipulgupta2048/microwave/cmd/microwave@latest`.
 
 ```bash
 microwave doctor
