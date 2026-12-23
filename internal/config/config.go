@@ -206,9 +206,19 @@ func FirmwareCode() string {
 	return filepath.Join(BrewPrefix(), "share", "qemu", "edk2-aarch64-code.fd")
 }
 
-// FirmwareVarsTemplate is copied per build; never written in place.
+// FirmwareVarsTemplate is copied per build; never written in place. QEMU 11.2
+// renamed the file, so both names are tried, newest first.
 func FirmwareVarsTemplate() string {
-	return filepath.Join(BrewPrefix(), "share", "qemu", "edk2-arm-vars.fd")
+	dir := filepath.Join(BrewPrefix(), "share", "qemu")
+	current := filepath.Join(dir, "edk2-aarch64-vars.fd")
+	if _, err := os.Stat(current); err == nil {
+		return current
+	}
+	legacy := filepath.Join(dir, "edk2-arm-vars.fd")
+	if _, err := os.Stat(legacy); err == nil {
+		return legacy
+	}
+	return current
 }
 
 // Download is one pinned file from its official publisher.
