@@ -39,6 +39,9 @@ type Opts struct {
 	NoMux bool
 	// TTY runs ssh -t (interactive).
 	TTY bool
+	// Background keeps the call from counting as use of the VM, for the
+	// idle watchdog's own questions.
+	Background bool
 }
 
 // Result is the outcome of Run.
@@ -197,7 +200,9 @@ func exitCode(err error) int {
 
 // Run runs a command line in the guest's DefaultShell.
 func Run(ctx context.Context, command string, o Opts) Result {
-	defer holdActivity()()
+	if !o.Background {
+		defer holdActivity()()
+	}
 	args := BaseArgs(o.connectTimeout(), !o.NoMux)
 	if o.TTY {
 		args = append(args, "-t")
