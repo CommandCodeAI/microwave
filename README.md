@@ -115,4 +115,4 @@ The downloaded installers stay in `~/.cache/windows/downloads`, because other Wi
 
 ## License
 
-All the code is [MIT licensed](LICENSE). Built by [vipulgupta2048](https://github.com/vipulgupta2048) with [Command Code](https://commandcode.ai).
+All the code is [MIT licensed](LICENSE). Built by [Vipul Gupta](https://github.com/vipulgupta2048) with [Command Code](https://commandcode.ai).
