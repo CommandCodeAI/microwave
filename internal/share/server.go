@@ -123,15 +123,18 @@ func handler(m Mount, root *os.Root) http.Handler {
 	if m.ReadOnly {
 		fsys = readOnlyFS{fsys}
 	}
-	dav := &webdav.Handler{Prefix: strings.TrimSuffix(m.URLPath(), "/"), FileSystem: fsys, LockSystem: webdav.NewMemLS()}
+	dav := &webdav.Handler{Prefix: strings.TrimSuffix(m.URLPath(), "/"), FileSystem: fsys, LockSystem: newLimitedLocks()}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if m.ReadOnly && !readOnlyMethods[r.Method] {
 			http.Error(w, "read-only share", http.StatusForbidden)
 			return
 		}
 		// XML bodies are small; file bodies (PUT) stream unbounded.
-		if r.Method == "PROPFIND" || r.Method == "PROPPATCH" || r.Method == "LOCK" {
+		switch r.Method {
+		case "PROPFIND", "PROPPATCH":
 			r.Body = http.MaxBytesReader(w, r.Body, maxXMLBody)
+		case "LOCK":
+			r.Body = http.MaxBytesReader(w, r.Body, maxLockBody)
 		}
 		if r.Method == "MOVE" && guardMove(w, r, dav.Prefix, root) {
 			return
@@ -140,8 +143,8 @@ func handler(m Mount, root *os.Root) http.Handler {
 	})
 }
 
-// maxXMLBody caps PROPFIND, PROPPATCH and LOCK bodies, which the WebDAV
-// library reads into memory.
+// maxXMLBody caps PROPFIND and PROPPATCH bodies, which the WebDAV library
+// reads into memory.
 const maxXMLBody = 1 << 20
 
 // guardMove covers two MOVE cases where the library deletes the destination

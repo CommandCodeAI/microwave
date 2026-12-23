@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
 )
 
 var torture = []string{

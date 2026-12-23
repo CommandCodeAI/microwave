@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/guest"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/guest"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
 )
 
 // agentFile is where the image keeps the desktop agent script.

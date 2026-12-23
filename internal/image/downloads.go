@@ -11,10 +11,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/config"
 )
 
 const progressInterval = 500 * time.Millisecond
@@ -151,33 +152,148 @@ func seedFile(name string) (string, bool) {
 	return path, exists(path)
 }
 
+// fetchPolicy is how long fetch puts up with a bad connection. Only tests use
+// anything but defaultFetchPolicy.
+type fetchPolicy struct {
+	proto      string        // curl --proto and --proto-redir
+	minSpeed   int64         // bytes/s; a connection that stays below it is dropped
+	speedTime  time.Duration // how long it may stay below (whole seconds)
+	retryDelay time.Duration
+	maxStalls  int // attempts in a row that may add nothing
+}
+
+// Seen from Microsoft and GitHub: connections stuck at 2 and 150 KB/s while a
+// new one to the same file did 8 MB/s or more. Trying again costs a slow line
+// little, because the bytes are kept and the limit comes down.
+var defaultFetchPolicy = fetchPolicy{
+	proto:      "=https",
+	minSpeed:   500 << 10,
+	speedTime:  30 * time.Second,
+	retryDelay: 3 * time.Second,
+	maxStalls:  8,
+}
+
+// curl exit codes that fetch treats differently from a dropped connection.
+const (
+	curlBadProtocol = 1
+	curlBadURL      = 3
+	curlHTTPError   = 22
+	curlWriteError  = 23
+	curlTooSlow     = 28 // --speed-limit, or a connect timeout
+)
+
 // fetch downloads url to target through a .part file, polling its size for
-// progress events. curl resumes a partial .part and retries dropped
-// connections (large downloads like the WSL rootfs get cut off mid-transfer).
+// progress events. A dropped or crawling connection is replaced by a new one
+// that resumes from the .part.
 func fetch(ctx context.Context, url, target, name string, p Progress) error {
+	return fetchWith(ctx, url, target, name, p, defaultFetchPolicy)
+}
+
+// fetchWith retries here and not with curl --retry: curl cuts the output back
+// to the size it had when the process started, losing what the failed attempt
+// downloaded. A new process resumes from the current size.
+func fetchWith(ctx context.Context, url, target, name string, p Progress, policy fetchPolicy) error {
 	part := target + ".part"
+	limit := policy.minSpeed
+	stalls, slowDrops := 0, 0
+	for {
+		before, started := fileSize(part), time.Now()
+		status, err := curlResume(ctx, url, part, name, limit, p, policy)
+		if err == nil {
+			break
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		failure := fmt.Errorf("download %s: %w", name, err)
+		exit := exitCode(err)
+		if permanentFailure(exit, status) {
+			return failure
+		}
+		gained := fileSize(part) - before
+		stalls++
+		if gained > 0 {
+			stalls = 0
+		}
+		if stalls >= policy.maxStalls {
+			return fmt.Errorf("gave up after %d attempts with no new data: %w", stalls, failure)
+		}
+		reason := "connection lost"
+		if exit == curlTooSlow {
+			reason = "connection too slow"
+		}
+		if exit == curlTooSlow && gained > 0 {
+			// An attempt that was fast overall went bad, so keep the limit. If
+			// new connections are slow too, it is the line: after the second in
+			// a row, halve the limit each time until the download gets through.
+			slowDrops++
+			if float64(gained)/time.Since(started).Seconds() >= float64(policy.minSpeed) {
+				slowDrops = 0
+			}
+			limit = max(policy.minSpeed>>min(max(slowDrops-1, 0), 9), 1)
+		}
+		p.emit(Event{Step: "download", Detail: name + ": " + reason + ", reconnecting", Done: fileSize(part)})
+		if err := sleep(ctx, policy.retryDelay); err != nil {
+			return err
+		}
+	}
+	if err := os.Rename(part, target); err != nil {
+		return fmt.Errorf("finish download %s: %w", name, err)
+	}
+	return nil
+}
+
+// curlResume makes one connection that appends to part, and returns the HTTP
+// status with any failure. A complete part (416) counts as success to curl.
+func curlResume(ctx context.Context, url, part, name string, limit int64, p Progress, policy fetchPolicy) (string, error) {
 	cmd := exec.CommandContext(ctx, "curl",
-		"-fsSL", "-C", "-", "--retry", "8", "--retry-all-errors", "--retry-delay", "3",
-		"--proto", "=https", "--proto-redir", "=https", "-o", part, url)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+		"-fsSL", "-C", "-", "-w", "%{http_code}",
+		"--speed-limit", strconv.FormatInt(limit, 10),
+		"--speed-time", strconv.Itoa(int(policy.speedTime.Seconds())),
+		"--proto", policy.proto, "--proto-redir", policy.proto, "-o", part, url)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("start curl for %s: %w", name, err)
+		return "", fmt.Errorf("start curl: %w", err)
 	}
 	finished := make(chan struct{})
 	go pollSize(part, name, "download", p, finished)
 	err := cmd.Wait()
 	close(finished)
 	if err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		return fmt.Errorf("download %s: %w: %s", name, err, strings.TrimSpace(stderr.String()))
+		return stdout.String(), fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
 	}
-	if err := os.Rename(part, target); err != nil {
-		return fmt.Errorf("finish download %s: %w", name, err)
+	return stdout.String(), nil
+}
+
+// permanentFailure reports a failure that a new connection will not fix, such
+// as an expired link (403) or a full disk.
+func permanentFailure(exit int, status string) bool {
+	switch exit {
+	case curlHTTPError:
+		return strings.HasPrefix(status, "4") && status != "408" && status != "429"
+	case curlBadProtocol, curlBadURL, curlWriteError, -1:
+		return true
 	}
-	return nil
+	return false
+}
+
+// exitCode is the process's exit status, or -1 if it did not exit by itself.
+func exitCode(err error) int {
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return exitErr.ExitCode()
+	}
+	return -1
+}
+
+// fileSize is the size of path, 0 if it is not there.
+func fileSize(path string) int64 {
+	info, err := os.Stat(path)
+	if err != nil {
+		return 0
+	}
+	return info.Size()
 }
 
 func pollSize(path, name, step string, p Progress, finished <-chan struct{}) {

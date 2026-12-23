@@ -162,6 +162,30 @@ func (m screenMap) clickPoint(n wireNode, bounds *Rect) *Point {
 	return nil
 }
 
+// maxText is the longest text field kept, in runes; the desktop agent cuts
+// its own at the same length.
+const maxText = 2000
+
+// checkNodes rejects a snapshot past the limits every walk asks for. The
+// guest is untrusted: printing or searching a very deep tree costs memory in
+// the square of its depth.
+func checkNodes(nodes []wireNode) error {
+	if len(nodes) > MaxNodes {
+		return fmt.Errorf("the guest sent %d UI elements, more than %d", len(nodes), MaxNodes)
+	}
+	depth := make([]int, len(nodes))
+	for i, n := range nodes {
+		if n.Parent < 0 || n.Parent >= i {
+			continue
+		}
+		depth[i] = depth[n.Parent] + 1
+		if depth[i] > MaxDepth {
+			return fmt.Errorf("the guest sent a UI tree deeper than %d levels", MaxDepth)
+		}
+	}
+	return nil
+}
+
 // parseTree turns the agent's flat snapshot into a tree in screenshot
 // pixels of width x height. Pure.
 func parseTree(raw []byte, width, height int) (*Tree, error) {
@@ -169,8 +193,11 @@ func parseTree(raw []byte, width, height int) (*Tree, error) {
 	if err := json.Unmarshal(raw, &wire); err != nil {
 		return nil, fmt.Errorf("unreadable UI snapshot: %w", err)
 	}
+	if err := checkNodes(wire.Nodes); err != nil {
+		return nil, err
+	}
 	m := newScreenMap(wire.Screen, width, height)
-	tree := &Tree{Snapshot: wire.Snapshot, Foreground: wire.Foreground, Truncated: wire.Truncated, Ms: wire.Ms, Count: len(wire.Nodes)}
+	tree := &Tree{Snapshot: wire.Snapshot, Foreground: truncate(wire.Foreground, maxText), Truncated: wire.Truncated, Ms: wire.Ms, Count: len(wire.Nodes)}
 	for i, n := range wire.Nodes {
 		e := elementFrom(n, m)
 		e.Ref = fmt.Sprintf("%d.%d", wire.Snapshot, i)
@@ -198,7 +225,8 @@ func cmpOr(current, next *Element) *Element {
 func elementFrom(n wireNode, m screenMap) *Element {
 	bounds := m.rect(n.Bounds)
 	return &Element{
-		Role: n.Role, Name: n.Name, AutomationID: n.ID, Class: n.Class, Value: n.Value,
+		Role: truncate(n.Role, maxText), Name: truncate(n.Name, maxText), AutomationID: truncate(n.ID, maxText),
+		Class: truncate(n.Class, maxText), Value: truncate(n.Value, maxText),
 		Enabled: n.Enabled == nil || *n.Enabled, Focused: n.Focused, Offscreen: n.Offscreen,
 		Selected: n.Selected, Toggle: n.Toggle, Actions: n.Actions, PID: n.PID,
 		Bounds: bounds, Center: m.clickPoint(n, bounds),
@@ -329,7 +357,7 @@ func (t *Tree) path(e *Element) string {
 		names = append(names, cmpString(ancestor.Name, ancestor.Role))
 	}
 	slices.Reverse(names)
-	return strings.Join(names, " > ")
+	return truncate(strings.Join(names, " > "), maxText)
 }
 
 // Describe is one human line for an element.
@@ -379,6 +407,9 @@ func (e *Element) flags() []string {
 }
 
 func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
 	runes := []rune(s)
 	if len(runes) <= n {
 		return s

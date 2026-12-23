@@ -52,12 +52,23 @@ type wireOCR struct {
 	} `json:"lines"`
 }
 
+// maxWords is far more text than fits on the guest's screen. Searching the
+// text costs time in the square of a line's length, so more is refused.
+const maxWords = 10000
+
 // parseOCR reads the agent's OCR result, whose boxes are pixels of the
 // image it read, and scales them to a width x height screenshot. Pure.
 func parseOCR(raw []byte, width, height int) (OCRResult, error) {
 	var wire wireOCR
 	if err := json.Unmarshal(raw, &wire); err != nil {
 		return OCRResult{}, fmt.Errorf("unreadable OCR result: %w", err)
+	}
+	total := 0
+	for _, line := range wire.Lines {
+		total += len(line.Words)
+	}
+	if total > maxWords {
+		return OCRResult{}, fmt.Errorf("the guest sent %d words of on-screen text, more than %d", total, maxWords)
 	}
 	m := newScreenMap([2]int{wire.Width, wire.Height}, width, height)
 	result := OCRResult{Language: wire.Language, Width: width, Height: height, Lines: []OCRLine{}}

@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CommandCodeAI/microwave/internal/desktop"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/ops"
+	"github.com/CommandCodeAI/microwave/internal/ui"
 	"github.com/spf13/cobra"
-	"github.com/vipulgupta2048/microwave/internal/desktop"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/ops"
 )
 
 // Defaults for UI walks: a tree of the foreground window stays small; a
@@ -109,7 +110,7 @@ func (a *app) uiTree() *cobra.Command {
 			return nil
 		}
 		for _, line := range tree.Lines() {
-			a.out.Line("%s", line)
+			a.out.Line("%s", ui.PrintableLine(line))
 		}
 		a.out.Hint("%s", treeSummary(tree))
 		return nil
@@ -169,13 +170,13 @@ func (a *app) printMatches(matches any) {
 	}
 	if elements, ok := matches.([]*desktop.Element); ok {
 		for _, e := range elements {
-			a.out.Line("%s  %s", e.Describe(), a.out.Dim(e.Path))
+			a.out.Line("%s  %s", ui.PrintableLine(e.Describe()), a.out.Dim(ui.PrintableLine(e.Path)))
 		}
 		return
 	}
 	hits, _ := matches.([]desktop.OCRMatch)
 	for _, m := range hits {
-		a.out.Line("%q @%d,%d  %s", m.Text, m.Center.X, m.Center.Y, a.out.Dim(m.Line))
+		a.out.Line("%q @%d,%d  %s", m.Text, m.Center.X, m.Center.Y, a.out.Dim(ui.PrintableLine(m.Line)))
 	}
 }
 
@@ -252,7 +253,7 @@ func (a *app) reportClick(clicked desktop.Clicked) {
 	if clicked.Returned != nil && !*clicked.Returned {
 		how += " (sent; the app has not returned yet, a dialog may be open)"
 	}
-	a.out.Line("%s clicked %s by %s", a.out.Tick(), clicked.Label, how)
+	a.out.Line("%s clicked %s by %s", a.out.Tick(), ui.PrintableLine(clicked.Label), ui.PrintableLine(how))
 }
 
 func (a *app) uiWait() *cobra.Command {
@@ -332,7 +333,7 @@ func (a *app) uiOCR() *cobra.Command {
 			return nil
 		}
 		for _, line := range result.Lines {
-			a.out.Line("%4d,%-4d %s", line.Bounds.X, line.Bounds.Y, line.Text)
+			a.out.Line("%4d,%-4d %s", line.Bounds.X, line.Bounds.Y, ui.PrintableLine(line.Text))
 		}
 		return nil
 	})

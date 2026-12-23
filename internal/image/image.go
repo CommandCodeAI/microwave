@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/config"
 )
 
 // Event is one progress report from a long step. Done/Total are bytes when

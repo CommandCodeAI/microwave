@@ -4,7 +4,7 @@ package main
 import (
 	"os"
 
-	"github.com/vipulgupta2048/microwave/internal/cli"
+	"github.com/CommandCodeAI/microwave/internal/cli"
 )
 
 func main() { os.Exit(cli.Execute()) }

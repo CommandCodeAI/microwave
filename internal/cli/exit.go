@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/ui"
+	"github.com/CommandCodeAI/microwave/internal/ui"
 )
 
 // Exit codes, documented in docs/ARCHITECTURE.md.

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/share"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/share"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
 )
 
 // readShareState waits for the supervisor's share.json (it writes it

@@ -15,13 +15,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/qemu"
-	"github.com/vipulgupta2048/microwave/internal/qmp"
-	"github.com/vipulgupta2048/microwave/internal/share"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/qemu"
+	"github.com/CommandCodeAI/microwave/internal/qmp"
+	"github.com/CommandCodeAI/microwave/internal/share"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
 )
 
 // ReadImageMeta reads image.json, written when the warm state was built.

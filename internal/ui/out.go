@@ -11,9 +11,9 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/CommandCodeAI/microwave/internal/brand"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/term"
-	"github.com/vipulgupta2048/microwave/internal/brand"
 )
 
 // noColorVar is the product-specific switch, e.g. MICROWAVE_NO_COLOR.

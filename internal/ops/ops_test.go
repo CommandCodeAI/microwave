@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/config"
 )
 
 func TestParseCopy(t *testing.T) {
@@ -68,12 +68,6 @@ func TestCappedBuffer(t *testing.T) {
 	out := buf.String()
 	if !strings.Contains(out, "truncated") || len(out) > MaxOutput+100 || buf.Dropped != 100*1024 {
 		t.Fatalf("len=%d dropped=%d", len(out), buf.Dropped)
-	}
-	if got := Cap("short"); got != "short" {
-		t.Fatal("short strings must pass through")
-	}
-	if !strings.Contains(Cap(strings.Repeat("é", MaxOutput)), "truncated") {
-		t.Fatal("long strings must be noted")
 	}
 }
 

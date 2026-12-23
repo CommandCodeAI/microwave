@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -10,15 +9,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/ops"
+	"github.com/CommandCodeAI/microwave/internal/shell"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/ui"
+	"github.com/CommandCodeAI/microwave/internal/vm"
 	"github.com/spf13/cobra"
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/ops"
-	"github.com/vipulgupta2048/microwave/internal/shell"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
-	"github.com/vipulgupta2048/microwave/internal/ui"
-	"github.com/vipulgupta2048/microwave/internal/vm"
 )
 
 // defaultExecTimeout bounds a guest command unless --timeout says otherwise.
@@ -128,7 +127,7 @@ func parseExec(shellName, cwd string, envPairs []string, timeout time.Duration) 
 // exec runs the command and passes the guest exit code through.
 func (a *app) exec(ctx context.Context, o execArgs, command string) error {
 	var stdout, stderr io.Writer = os.Stdout, os.Stderr
-	var outBuf, errBuf bytes.Buffer
+	var outBuf, errBuf ops.CappedBuffer
 	if a.out.JSON {
 		stdout, stderr = &outBuf, &errBuf
 	}
@@ -151,7 +150,7 @@ func (a *app) reportExec(shellName string, code int, err error, stdout, stderr s
 	if err != nil && !timedOut {
 		return err
 	}
-	a.out.EmitResult("exec", code == 0, execResult{code, ops.Cap(stdout), ops.Cap(stderr), elapsed.Milliseconds(), shellName, timedOut})
+	a.out.EmitResult("exec", code == 0, execResult{code, stdout, stderr, elapsed.Milliseconds(), shellName, timedOut})
 	if timedOut {
 		return a.timedOut(err)
 	}

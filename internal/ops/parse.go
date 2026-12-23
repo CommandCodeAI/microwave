@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/config"
 )
 
 // GuestPrefix marks the guest side of a copy: "win:C:/box/work/".
@@ -124,18 +124,6 @@ func quoteWord(word string) string {
 
 // MaxOutput is the cap on captured exec output returned to agents.
 const MaxOutput = 200 * 1024
-
-// Cap truncates s to MaxOutput bytes (on a rune boundary) with a note.
-func Cap(s string) string {
-	if len(s) <= MaxOutput {
-		return s
-	}
-	cut := MaxOutput
-	for cut > 0 && s[cut]&0xC0 == 0x80 {
-		cut--
-	}
-	return fmt.Sprintf("%s\n[output truncated: %d of %d bytes shown]", s[:cut], cut, len(s))
-}
 
 // CappedBuffer is an io.Writer that keeps only the first MaxOutput bytes
 // and remembers how many it dropped.

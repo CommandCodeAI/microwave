@@ -1,6 +1,6 @@
 # Architecture and package contract
 
-Go 1.27, module `github.com/vipulgupta2048/microwave`. Product-name strings live
+Go 1.27, module `github.com/CommandCodeAI/microwave`. Product-name strings live
 only in `internal/brand`. Guest-side names are product-neutral and fixed:
 `C:\box` (workspace root), user `agent`, task `box-desktop-agent`.
 

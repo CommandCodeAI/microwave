@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/ops"
-	"github.com/vipulgupta2048/microwave/internal/shell"
-	"github.com/vipulgupta2048/microwave/internal/ui"
-	"github.com/vipulgupta2048/microwave/internal/vm"
-	"github.com/vipulgupta2048/microwave/internal/winiso"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/ops"
+	"github.com/CommandCodeAI/microwave/internal/shell"
+	"github.com/CommandCodeAI/microwave/internal/ui"
+	"github.com/CommandCodeAI/microwave/internal/vm"
+	"github.com/CommandCodeAI/microwave/internal/winiso"
 )
 
 // fakeApp builds an app whose output goes to buffers, in plain-text mode.

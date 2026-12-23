@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -73,5 +74,12 @@ func TestFindTextBoxesOnlyTheMatchedWords(t *testing.T) {
 	yes := FindText(result, "Yes", true)[0]
 	if yes.Center != (Point{120, 410}) || yes.Line != "Yes No" || yes.Text != "Yes" {
 		t.Errorf("yes %+v", yes)
+	}
+}
+
+func TestParseOCRRefusesTooManyWords(t *testing.T) {
+	words := strings.Repeat(`{"t":"a","b":[0,0,1,1]},`, maxWords) + `{"t":"a","b":[0,0,1,1]}`
+	if _, err := parseOCR([]byte(`{"lines":[{"t":"a","w":[`+words+`]}]}`), 800, 600); err == nil {
+		t.Error("more words than fit on the screen must fail")
 	}
 }

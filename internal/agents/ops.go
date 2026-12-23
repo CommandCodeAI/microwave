@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/vipulgupta2048/microwave/skill"
+	"github.com/CommandCodeAI/microwave/skill"
 )
 
 // Actions reported per file.

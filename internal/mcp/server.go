@@ -5,8 +5,8 @@ package mcp
 import (
 	"context"
 
+	"github.com/CommandCodeAI/microwave/internal/brand"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/vipulgupta2048/microwave/internal/brand"
 )
 
 // NewServer builds the server with every tool registered.

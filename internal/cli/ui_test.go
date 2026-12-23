@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/CommandCodeAI/microwave/internal/desktop"
 )
 
 func TestTermHasUICommands(t *testing.T) {
@@ -65,5 +67,14 @@ func TestWaitState(t *testing.T) {
 	got := []string{waitState(false, true), waitState(false, false), waitState(true, true), waitState(true, false)}
 	if strings.Join(got, ",") != "found,still missing,gone,still there" {
 		t.Errorf("%v", got)
+	}
+}
+
+func TestPrintMatchesDropsGuestEscapes(t *testing.T) {
+	a, stdout, _ := fakeApp(false)
+	a.printMatches([]*desktop.Element{{Role: "button\x1b[2J", Path: "Root\x1b]52;c;eA==\x07\nfake line", Ref: "1.1"}})
+	a.printMatches([]desktop.OCRMatch{{Text: "a", Line: "a\x1b[2J"}})
+	if out := stdout.String(); strings.ContainsAny(out, "\x1b\x07") || strings.Count(out, "\n") != 2 {
+		t.Errorf("%q", out)
 	}
 }

@@ -18,14 +18,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/desktop"
-	"github.com/vipulgupta2048/microwave/internal/guest"
-	"github.com/vipulgupta2048/microwave/internal/qemu"
-	"github.com/vipulgupta2048/microwave/internal/qmp"
-	"github.com/vipulgupta2048/microwave/internal/sshx"
-	"github.com/vipulgupta2048/microwave/internal/vm"
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/desktop"
+	"github.com/CommandCodeAI/microwave/internal/guest"
+	"github.com/CommandCodeAI/microwave/internal/qemu"
+	"github.com/CommandCodeAI/microwave/internal/qmp"
+	"github.com/CommandCodeAI/microwave/internal/sshx"
+	"github.com/CommandCodeAI/microwave/internal/vm"
 )
 
 const (

@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/brand"
 )
 
 // Env reads <PREFIX><name>, e.g. Env("FORCE") reads MICROWAVE_FORCE.

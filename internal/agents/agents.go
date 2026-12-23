@@ -96,15 +96,18 @@ type Agent struct {
 }
 
 // npx is the command saved when microwave itself was started by npx; npmPackage
-// is the package it runs (npm/package.json).
+// is the package it runs (npm/package.json). The entry is user-wide, so npx must
+// not take the package or npm settings from the project the agent was opened
+// in: npxPrefix is an empty, root-owned folder it looks in instead.
 const (
 	npx        = "npx"
 	npmPackage = "microwave-cli"
+	npxPrefix  = "/var/empty"
 )
 
 func stdio(command string) []pair {
 	if command == npx {
-		return []pair{{"command", npx}, {"args", []string{"-y", npmPackage, "mcp"}}}
+		return []pair{{"command", npx}, {"args", []string{"-y", "--prefix", npxPrefix, npmPackage, "mcp"}}}
 	}
 	return []pair{{"command", command}, {"args", []string{"mcp"}}}
 }

@@ -13,11 +13,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
-	"github.com/vipulgupta2048/microwave/internal/lock"
-	"github.com/vipulgupta2048/microwave/internal/qemu"
-	"github.com/vipulgupta2048/microwave/internal/qmp"
-	"github.com/vipulgupta2048/microwave/internal/share"
+	"github.com/CommandCodeAI/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/lock"
+	"github.com/CommandCodeAI/microwave/internal/qemu"
+	"github.com/CommandCodeAI/microwave/internal/qmp"
+	"github.com/CommandCodeAI/microwave/internal/share"
 )
 
 const (

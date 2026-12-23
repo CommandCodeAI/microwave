@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vipulgupta2048/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/config"
 )
 
 func TestEncodePowerShell(t *testing.T) {

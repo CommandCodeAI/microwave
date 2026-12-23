@@ -130,3 +130,14 @@ func TestSetupRenderNoEstimates(t *testing.T) {
 		}
 	}
 }
+
+func TestErrorDropsGuestEscapes(t *testing.T) {
+	o, _, stderr := fake(false)
+	o.Error(errors.New("agent: \x1b]0;owned\x07bad\u009b2J\nmore\x1b[2J"), "")
+	if want := "✗ agent: ]0;ownedbad2J\n  more[2J\n"; stderr.String() != want {
+		t.Errorf("got %q want %q", stderr.String(), want)
+	}
+	if got := PrintableLine("a\nb\tc\r\x00"); got != "a b\tc" {
+		t.Errorf("PrintableLine = %q", got)
+	}
+}

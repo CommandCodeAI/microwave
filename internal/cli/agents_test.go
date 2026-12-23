@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vipulgupta2048/microwave/internal/agents"
+	"github.com/CommandCodeAI/microwave/internal/agents"
 )
 
 func agentsApp(t *testing.T, jsonMode bool) (*app, func() string) {

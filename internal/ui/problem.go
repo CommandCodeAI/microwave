@@ -55,6 +55,8 @@ func (o *Out) Error(err error, fix string) {
 		}})
 		return
 	}
+	// Errors often quote what the guest sent.
+	problem.What, problem.Why = Printable(problem.What), Printable(problem.Why)
 	p := o.err()
 	fmt.Fprintf(o.Err, "%s %s\n", p.paint(kindFail, o.glyphs().fail), p.paint(kindBold, problem.What))
 	if problem.Why != "" {

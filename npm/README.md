@@ -17,7 +17,7 @@ The command is `microwave`. To run it without installing: `npx -y microwave-cli 
 MCP config for your agent:
 
 ```json
-{ "mcpServers": { "microwave": { "command": "npx", "args": ["-y", "microwave-cli", "mcp"] } } }
+{ "mcpServers": { "microwave": { "command": "npx", "args": ["-y", "--prefix", "/var/empty", "microwave-cli", "mcp"] } } }
 ```
 
-Docs: https://github.com/vipulgupta2048/microwave
+Docs: https://github.com/CommandCodeAI/microwave

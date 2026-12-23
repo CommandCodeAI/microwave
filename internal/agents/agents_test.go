@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vipulgupta2048/microwave/skill"
+	"github.com/CommandCodeAI/microwave/skill"
 )
 
 const bin = "/opt/microwave/bin/microwave"
@@ -590,7 +590,7 @@ func TestStartedByNpxSavesNpxNotItsCache(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := strings.ReplaceAll(string(raw), " ", ""); !strings.Contains(got, `["-y","microwave-cli","mcp"]`) || strings.Contains(got, "_npx") {
+		if got := strings.ReplaceAll(string(raw), " ", ""); !strings.Contains(got, `["-y","--prefix","/var/empty","microwave-cli","mcp"]`) || strings.Contains(got, "_npx") {
 			t.Errorf("%s config:\n%s", id, got)
 		}
 		if r := a.Inspect(e, command); r.MCP != Connected {

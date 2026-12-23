@@ -17,8 +17,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/vipulgupta2048/microwave/internal/brand"
-	"github.com/vipulgupta2048/microwave/internal/config"
+	"github.com/CommandCodeAI/microwave/internal/brand"
+	"github.com/CommandCodeAI/microwave/internal/config"
 )
 
 // Binary is the QEMU system emulator for Apple Silicon hosts.

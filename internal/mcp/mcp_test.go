@@ -9,7 +9,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/vipulgupta2048/microwave/internal/desktop"
+	"github.com/CommandCodeAI/microwave/internal/desktop"
 )
 
 func TestServerListsEveryTool(t *testing.T) {
