@@ -85,6 +85,22 @@ An app saves a photo as `Trip 10:30.png`. On a Mac, it works. On Windows, the sa
 
 Measured over 10 rounds on a 16 GB M-series Mac in Low Power Mode, with macOS 26 and QEMU 11.1.3. The first start after you reboot your Mac is slower, because the saved state has to be read from disk. [How it works](docs/how-it-works.md) explains where the time goes.
 
+## How it compares
+
+| Tool | Runs on | Getting a clean Windows | MCP server | Price |
+| --- | --- | --- | --- | --- |
+| **microwave** | Your Mac | Every `up`, 1.7 s median | Built in | Free, MIT |
+| [agentpc](https://github.com/pawanpaudel93/agentpc) | Your Mac or Linux | Every `create` or `reset`, about 4 s | Built in | Free, MIT |
+| [VMPal](https://vmpal.com) | Your Mac | Snapshot, or a fresh clone per command | Built in | Free for individuals, paid for teams |
+| [Parallels Desktop Pro](https://www.parallels.com/products/desktop/) | Your Mac | Snapshot | Official, keyboard only for now | Paid |
+| [UTM](https://mac.getutm.app) | Your Mac | Snapshot, or disposable mode | Community only | Free, Apache 2.0 |
+| [VMware Fusion](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion) | Your Mac | Snapshot | Community only | Free, closed source |
+| [Daytona](https://www.daytona.io) | Its cloud | New sandbox, "in seconds" | Official | Pay by the hour |
+
+microwave comes with cmd, PowerShell 5 and 7, Git Bash, and WSL ready for your agent. We didn't find another tool here that documents all five. The others do more in other areas: most have GPU acceleration, and all of them let you save your own checkpoints and run several machines at once.
+
+Checked against each tool's documentation on December 24, 2026. Times other than microwave's are the vendor's own. See the [full comparison](docs/comparison.md) for sources and which one to choose.
+
 ## Security
 
 - Windows has none of your credentials and can't read your clipboard. It sees only the folders you pass to `--share`.
