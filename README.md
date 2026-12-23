@@ -74,16 +74,33 @@ An app saves a photo as `Trip 10:30.png`. On a Mac, it works. On Windows, the sa
 
 `exec` returns the exit code of the Windows command, and every command accepts `--json`. See the [command reference](docs/commands.md) for the rest.
 
-## Performance
+## Why microwave
 
-| Operation | Time |
+A clean Windows in 1.7 seconds, with five shells ready for your agent, for free.
+
+| Tool | Time to a clean Windows | Shells ready for agents | MCP server | Price |
+| --- | --- | --- | --- | --- |
+| **microwave** | **1.7 s** | **cmd, PowerShell 5 and 7, Git Bash, WSL** | **Built in** | **Free, MIT** |
+| [agentpc](https://github.com/pawanpaudel93/agentpc) | About 4 s | PowerShell | Built in | Free, MIT |
+| [VMPal](https://vmpal.com) | "In seconds", from a snapshot | Not listed | Built in | Free for individuals, paid for teams |
+| [Parallels Desktop Pro](https://www.parallels.com/products/desktop/) | Not published | Not listed | Separate install, keyboard only for now | Paid |
+| [UTM](https://mac.getutm.app) | Not published | Not listed | Community only | Free, Apache 2.0 |
+| [VMware Fusion](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion) | Not published | Not listed | Community only | Free, closed source |
+| [Daytona](https://www.daytona.io) (cloud) | "In seconds" | cmd, PowerShell | Official | Pay by the hour |
+
+And it stays fast after it starts:
+
+| With microwave | Time |
 | --- | --- |
-| Start Windows (`up`) | 1.7 s median, 1.9 s p95 |
-| Start, run one command, and stop | 2.1 s median, 2.3 s p95 |
-| Stop and delete (`down`) | 0.14 s |
-| Eight agents running commands at once on one machine | 2.75 s for all eight |
+| Start Windows, run one command, and delete it all | 2.1 s |
+| Run commands from eight agents at once, on one machine | 2.75 s for all eight |
+| Stop Windows and delete every change | 0.14 s |
 
-Measured over 10 rounds on a 16 GB M-series Mac in Low Power Mode, with macOS 26 and QEMU 11.1.3. The first start after you reboot your Mac is slower, because the saved state has to be read from disk. [How it works](docs/how-it-works.md) explains where the time goes.
+Windows uses 2.5 GB of memory, so it fits on a 16 GB Mac.
+
+We measured microwave over 10 rounds on a 16 GB M-series Mac in Low Power Mode, with macOS 26 and QEMU 11.1.3. The 1.7 s and 2.1 s are medians. The first start after you reboot your Mac is slower. [How it works](docs/how-it-works.md) explains where the time goes. The other times are the vendors' own claims, checked on December 24, 2026.
+
+If you need GPU acceleration, your own checkpoints, or several Windows machines at once, another tool may suit you better. The [full comparison](docs/comparison.md) covers those, with sources.
 
 ## Security
 
