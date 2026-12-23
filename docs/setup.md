@@ -2,7 +2,9 @@
 
 ## What setup does
 
-`microwave setup` runs once. It checks your Mac, downloads Windows and the tools that go in the image, installs Windows unattended, and saves the running machine. If a download is interrupted, run it again and it resumes.
+`microwave setup` runs once. It checks your Mac, installs QEMU if you agree, downloads Windows and the tools that go in the image, installs Windows unattended, and saves the running machine. If a download is interrupted, run it again and it resumes.
+
+If QEMU 11.1 or later is missing, `setup` asks before it installs or upgrades it with Homebrew. Pass `--yes` to skip the question, which you need when `setup` runs without a terminal. If you don't have Homebrew, install it from [brew.sh](https://brew.sh) first. To check your Mac without changing anything, run `microwave doctor`.
 
 It gets a Windows 11 ARM64 (English, United States) link from Microsoft's download service, then verifies the ISO against the pinned SHA-256 or the one on [Microsoft's download page](https://www.microsoft.com/software-download/windows11arm64). If it can't get a link, it says why and asks you for one from that page. You can also pass `--iso-url` or `--iso-file`.
 

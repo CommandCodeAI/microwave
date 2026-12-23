@@ -4,8 +4,6 @@
 
 [Watch the video](https://x.com/vipulgupta2048/status/2135364118521712772) · [Quickstart](#quickstart) · [Connect your agent](#connect-your-agent) · [Commands](docs/commands.md) · [Security](docs/security.md)
 
-[![npm version](https://img.shields.io/npm/v/microwave-cli?style=flat-square&color=4CC2FF&labelColor=111111)](https://www.npmjs.com/package/microwave-cli) [![MIT license](https://img.shields.io/badge/license-MIT-4CC2FF?style=flat-square&labelColor=111111)](LICENSE)
-
 </div>
 
 microwave gives your coding agent a real Windows 11 machine on your Apple Silicon Mac. It restores a saved, running copy of Windows in about 2 seconds, and deletes everything the agent changed when it stops.
@@ -16,21 +14,25 @@ microwave gives your coding agent a real Windows 11 machine on your Apple Silico
 
 You need an Apple Silicon Mac with macOS 15 or later, 16 GB of RAM, and about 40 GB of free disk space for the first build.
 
-1. Install QEMU, which runs the virtual machine, and microwave:
+1. Install microwave:
 
    ```bash
-   brew install qemu
    npm install -g microwave-cli
    ```
 
-2. Check your Mac, then build the Windows image:
+   If you don't have npm, install microwave with [Go](https://go.dev/dl/):
 
    ```bash
-   microwave doctor
+   go install github.com/CommandCodeAI/microwave/cmd/microwave@latest
+   ```
+
+2. Build the Windows image:
+
+   ```bash
    microwave setup
    ```
 
-   You run `setup` once. It downloads 8.5 GB from Microsoft and other official publishers, then installs Windows unattended in 30 to 35 minutes. See [Setup and files](docs/setup.md) for what it downloads and where it goes.
+   You run `setup` once. It checks your Mac and offers to install QEMU, which runs the virtual machine, with [Homebrew](https://brew.sh). Then it downloads 8.5 GB from Microsoft and other official publishers, and installs Windows unattended in 30 to 35 minutes. See [Setup and files](docs/setup.md) for what it downloads and where it goes.
 
 3. Start Windows and run a command:
 
@@ -40,8 +42,6 @@ You need an Apple Silicon Mac with macOS 15 or later, 16 GB of RAM, and about 40
    ```
 
    `exec` prints the Windows version. When you're done, `microwave down` deletes the machine.
-
-You can also install with [Go](https://go.dev/dl/): `go install github.com/CommandCodeAI/microwave/cmd/microwave@latest`.
 
 ## Connect your agent
 
