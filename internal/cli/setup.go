@@ -3,7 +3,9 @@ package cli
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +18,7 @@ import (
 	"github.com/CommandCodeAI/microwave/internal/ui"
 	"github.com/CommandCodeAI/microwave/internal/vm"
 	"github.com/CommandCodeAI/microwave/internal/winiso"
+	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 )
 
@@ -102,6 +105,7 @@ func (a *app) printChecks(checks []image.Check) {
 type setupFlags struct {
 	isoURL, isoFile      string
 	rebuild, rebuildWarm bool
+	yes                  bool
 }
 
 func (a *app) setupCmd() *cobra.Command {
@@ -109,7 +113,7 @@ func (a *app) setupCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "setup",
 		Short: "Build the Windows image once (about half an hour, mostly unattended)",
-		Long: "Checks this Mac, fetches the Windows ISO link from Microsoft (or use --iso-url / --iso-file), verifies the downloads, installs Windows unattended and saves\n" +
+		Long: "Checks this Mac, offers to install QEMU with Homebrew if it is missing, fetches the Windows ISO link from Microsoft (or use --iso-url / --iso-file), verifies the downloads, installs Windows unattended and saves\n" +
 			"the warm state that `up` restores in seconds. Safe to re-run: finished stages are skipped.",
 		Args: cobra.NoArgs,
 	}
@@ -118,6 +122,7 @@ func (a *app) setupCmd() *cobra.Command {
 	flags.StringVar(&f.isoFile, "iso-file", "", "path to a Windows 11 ARM64 ISO you already downloaded")
 	flags.BoolVar(&f.rebuildWarm, "rebuild-warm", false, "redo only the warm state")
 	flags.BoolVar(&f.rebuild, "rebuild", false, "redo everything, including the Windows install")
+	flags.BoolVarP(&f.yes, "yes", "y", false, "install or upgrade QEMU without asking")
 	cmd.RunE = a.run(setupDeadline, func(ctx context.Context, _ *cobra.Command, _ []string) error {
 		return a.setup(ctx, f)
 	})
@@ -159,7 +164,10 @@ func (a *app) setup(ctx context.Context, f setupFlags) error {
 	}
 	defer release(nil)
 
-	checks := image.Doctor()
+	checks, err := a.ensureQEMU(ctx, image.Doctor(), f.yes)
+	if err != nil {
+		return err
+	}
 	if failed := blockingChecks(checks); len(failed) > 0 {
 		a.printChecks(checks)
 		return usage(ui.Explain("this Mac is not ready", failed[0].Name+": "+failed[0].Detail, failed[0].Fix))
@@ -178,6 +186,46 @@ func (a *app) setup(ctx context.Context, f setupFlags) error {
 		return err
 	}
 	return a.setupDone(time.Since(started), false)
+}
+
+// ensureQEMU installs QEMU when it is the only thing this Mac lacks, and
+// returns the checks as they stand afterwards. Any other problem comes first:
+// there is no point installing QEMU on a Mac that cannot run the build.
+func (a *app) ensureQEMU(ctx context.Context, checks []image.Check, yes bool) ([]image.Check, error) {
+	if !image.OnlyQEMUFailed(blockingChecks(checks)) {
+		return checks, nil
+	}
+	if !yes {
+		if !interactive() {
+			return nil, usage(ui.Explain("QEMU 11.1 or later is needed", "it runs the Windows VM", brand.Name+" setup --yes   (installs it with Homebrew)"))
+		}
+		fmt.Fprintf(a.out.Err, "%s Windows runs on QEMU 11.1 or later. Install it with Homebrew now? [Y/n] ", a.out.Mark())
+		if !confirm(os.Stdin) {
+			return nil, usage(ui.Explain("QEMU 11.1 or later is needed", "it runs the Windows VM", "brew install qemu"))
+		}
+	}
+	err := image.InstallQEMU(ctx, a.out.Err)
+	if errors.Is(err, image.ErrNoHomebrew) {
+		return nil, usage(ui.Explain("QEMU 11.1 or later is needed", "setup installs it with Homebrew, which is not on this Mac's PATH",
+			"install Homebrew from https://brew.sh, then run "+brand.Name+" setup again"))
+	}
+	if err != nil {
+		return nil, err
+	}
+	return image.Doctor(), nil
+}
+
+// confirm reads a yes/no answer; Enter means yes, no input means no.
+func confirm(in io.Reader) bool {
+	line, err := bufio.NewReader(in).ReadString('\n')
+	if err != nil {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(line)) {
+	case "", "y", "yes":
+		return true
+	}
+	return false
 }
 
 // build runs the three engine stages, skipping any already on disk. Engine
@@ -343,10 +391,10 @@ func expandHome(path string) string {
 	return filepath.Join(home, path[2:])
 }
 
-// interactive reports whether stdin is a terminal.
+// interactive reports whether stdin is a terminal. /dev/null is a character
+// device but not a terminal, and agents often run commands with it.
 func interactive() bool {
-	info, err := os.Stdin.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0
+	return term.IsTerminal(os.Stdin.Fd())
 }
 
 // blockingChecks are the failed checks setup refuses on. With
