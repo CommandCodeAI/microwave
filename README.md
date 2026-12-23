@@ -1,8 +1,8 @@
 <div align="center">
 
-<a href="https://cdn.jsdelivr.net/gh/CommandCodeAI/microwave@7ddd1c8fb38dd5989c888bf1565433b9a09d526e/docs/media/launch.mp4"><img src="docs/media/poster.webp" width="100%" alt="microwave: real Windows for your agents. Reheated in seconds, gone when they're done. npm install -g microwave-cli"></a>
+<a href="https://x.com/vipulgupta2048/status/2135364118521712772"><img src="docs/media/poster.webp" width="100%" alt="microwave: real Windows for your agents. Reheated in seconds, gone when they're done. npm install -g microwave-cli"></a>
 
-[Watch the video](https://cdn.jsdelivr.net/gh/CommandCodeAI/microwave@7ddd1c8fb38dd5989c888bf1565433b9a09d526e/docs/media/launch.mp4) · [Quickstart](#quickstart) · [Connect your agent](#connect-your-agent) · [Commands](docs/commands.md) · [Security](docs/security.md)
+[Watch the video](https://x.com/vipulgupta2048/status/2135364118521712772) · [Quickstart](#quickstart) · [Connect your agent](#connect-your-agent) · [Commands](docs/commands.md) · [Security](docs/security.md)
 
 [![npm version](https://img.shields.io/npm/v/microwave-cli?style=flat-square&color=4CC2FF&labelColor=111111)](https://www.npmjs.com/package/microwave-cli) [![MIT license](https://img.shields.io/badge/license-MIT-4CC2FF?style=flat-square&labelColor=111111)](LICENSE)
 
@@ -115,4 +115,4 @@ The downloaded installers stay in `~/.cache/windows/downloads`, because other Wi
 
 ## License
 
-[MIT](LICENSE)
+All the code is [MIT licensed](LICENSE). Built by [vipulgupta2048](https://github.com/vipulgupta2048) with [Command Code](https://commandcode.ai).
