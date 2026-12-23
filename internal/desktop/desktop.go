@@ -27,6 +27,7 @@ import (
 	"github.com/CommandCodeAI/microwave/internal/brand"
 	"github.com/CommandCodeAI/microwave/internal/config"
 	"github.com/CommandCodeAI/microwave/internal/qmp"
+	guestshell "github.com/CommandCodeAI/microwave/internal/shell"
 	"github.com/CommandCodeAI/microwave/internal/sshx"
 )
 
@@ -91,6 +92,9 @@ func Launch(ctx context.Context, o LaunchOpts) (pid int, err error) {
 	prep := "New-Item -ItemType Directory -Force -Path " + psQuote(cwd) + " | Out-Null"
 	if _, err := sshx.PowerShellOK(ctx, prep, sshx.Opts{}); err != nil {
 		return 0, fmt.Errorf("prepare desktop: %w", err)
+	}
+	if shell == "wsl" {
+		guestshell.HoldWSL(ctx)
 	}
 	id := fmt.Sprintf("req-%d", time.Now().UnixMilli())
 	script := agentDir + `\` + id + ".cmd"
